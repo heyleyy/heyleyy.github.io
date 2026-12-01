@@ -77,7 +77,7 @@ async function search(kws, st) {
   try { for (const r of (await naverTrend(kws, 16)).results || []) { const d = r.data.map((x) => x.ratio); const a = avg(d.slice(-8)), b = avg(d.slice(0, 8)) || 1; trend[r.title] = Math.max(0, Math.min(1, 0.5 + (a / b - 1))); } } catch (e) { console.warn(e); }
   // 4) market price (Naver Shopping median)
   const price = {};
-  for (const kw of kws) { try { const ps = ((await naverShop(kw)).items || []).map((i) => +i.lprice).filter(Boolean).sort((a, b) => a - b); price[kw] = ps[Math.floor(ps.length * 0.4)] || null; } catch (e) { console.warn(e); } }
+  for (const kw of kws) { try { const ps = ((await naverShop(kw)).items || []).map((i) => +i.lprice).filter(Boolean).sort((a, b) => a - b); price[kw] = ps[Math.floor(ps.length * 0.4)] || null; } catch (e) { break; } } // live: no market price, so the price is set from cost and the minimum margin
 
   const risk = /(나이키|아디다스|디즈니|산리오|포켓몬|정품|명품|전기|충전|배터리|유아|아기|식품|건강|의료|화장품)/;
   return items.map((it) => {
@@ -88,6 +88,7 @@ async function search(kws, st) {
     const unit = sp * (1 - R.feeRate) - cost, mg = sp ? unit / sp : 0;
     let fail = '';
     if (mg < st.minMargin) fail = `margin ${pct(mg, 0)}`;
+    else if (it.moq > 1) fail = `sold in units of ${it.moq}`;
     else if (it.stock < R.minStock) fail = `stock ${it.stock}`;
     else if (it.ship > 2) fail = `ships in ${it.ship} days`;
     else if (risk.test(it.title)) fail = 'KC / brand risk';

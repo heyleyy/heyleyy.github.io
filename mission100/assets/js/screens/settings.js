@@ -9,7 +9,6 @@ const SERVICES = [
   ['gemini', 'Gemini image', 'Ad images from product photos', 'GEMINI_API_KEY'],
   ['coupang', 'Coupang WING Open API', 'Products, prices, orders, tracking · via the PC Worker (registered IP)','COUPANG_ACCESS_KEY · COUPANG_SECRET_KEY · COUPANG_VENDOR_ID'],
   ['naverAds', 'Naver Search Ad', 'Keyword volume and competition', 'NAVER_AD_API_KEY · NAVER_AD_SECRET · NAVER_AD_CUSTOMER_ID'],
-  ['naverOpen', 'Naver Open API', 'Shopping prices, DataLab trends', 'NAVER_CLIENT_ID · NAVER_CLIENT_SECRET'],
   ['domeggook', '도매꾹 / 도매매', 'Supplier products and stock', 'DOMEGGOOK_API_KEY'],
   ['instagram', 'Instagram Graph API', 'Publish approved posts', 'IG_USER_ID · META_ACCESS_TOKEN'],
   ['threads', 'Threads API', 'Publish approved posts', 'THREADS_USER_ID · THREADS_ACCESS_TOKEN'],

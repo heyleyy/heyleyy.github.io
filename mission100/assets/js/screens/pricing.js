@@ -53,7 +53,7 @@ export default {
         { label: 'Profit / unit', align: 'r', fmt: (c) => won(c.unit) }, { label: 'Orders / wk', align: 'r', fmt: (c) => num(c.orders, 1) },
         { label: 'Profit / wk', align: 'r', fmt: (c) => `<b class="${c.profit >= o.current.profit ? 'up' : 'down'}">${won(c.profit)}</b>` },
         { label: '', align: 'r', fmt: (c) => (c.ok ? '' : badge('blocked', 'red')) }], scen, { hl: (c) => c === o.best }))}
-      ${card('Competitor prices', comp.at ? `${cps.length} listings for “${esc(comp.query)}” · Naver Shopping` : 'Fetch prices of similar listings', `
+      ${card('Competitor prices', comp.at ? `${cps.length} listings for “${esc(comp.query)}” · Naver Shopping (demo)` : 'Naver Shopping API closed on 2026-07-31: check the cheapest identical listing on Coupang and enter it in Model inputs', `
         <div class="row mb"><input class="in" id="cq" value="${esc(comp.query)}" style="flex:1"><button class="btn ghost" id="fetch">${icon('search', 12)} Fetch</button></div>
         ${cps.length ? `<div class="kv mb"><dt>Lowest</dt><dd>${won(cps[0])}</dd><dt>Median</dt><dd>${won(cps[Math.floor(cps.length / 2)])}</dd><dt>Our rank</dt><dd>${cps.filter((x) => x < p.price).length + 1} of ${cps.length + 1}</dd></div>
         <div class="scroll" style="max-height:220px">${table([{ label: 'Listing', fmt: (i) => esc(String(i.title).replace(/<[^>]+>/g, '').slice(0, 40)) }, { label: 'Mall', k: 'mallName' }, { label: 'Price', align: 'r', fmt: (i) => `<span class="${+i.lprice < p.price ? 'down' : ''}">${won(+i.lprice)}</span>` }, { label: '', align: 'r', fmt: (i, k) => `<button class="btn sm ghost" data-iw="${i.lprice}" title="Use as Item Winner threshold">IW</button>` }], comp.items.slice().sort((a, b) => a.lprice - b.lprice))}</div>

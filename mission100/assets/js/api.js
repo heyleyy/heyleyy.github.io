@@ -83,14 +83,16 @@ export async function naverKeywords(hints) {
   if (demo()) return demoKeywords(hints);
   return call('/naver/keywords', { query: { hint: hints.slice(0, 5).join(',') } });
 }
-export async function naverShop(query, display = 40) {
+// Naver closed the Shopping search API on 2026-07-31 (no replacement), and DataLab moved to
+// NAVER API HUB (paid, separate account). Competitor prices are therefore entered by hand.
+export const NAVER_SHOP_CLOSED = 'Naver Shopping search API was closed on 2026-07-31. Check the cheapest identical listing on Coupang and enter it by hand (Price Optimizer → Cheapest identical listing).';
+export async function naverShop(query) {
   if (demo()) return demoShop(query);
-  return call('/naver/shop', { query: { query, display } });
+  throw new ApiError(NAVER_SHOP_CLOSED);
 }
 export async function naverTrend(keywords, weeks = 26) {
-  const end = new Date().toISOString().slice(0, 10), start = new Date(Date.now() - weeks * 7 * 864e5).toISOString().slice(0, 10);
   if (demo()) return { results: keywords.map((k, i) => ({ title: k, data: Array.from({ length: weeks }, (_, w) => ({ period: '', ratio: 40 + w * (i % 2 ? 1.6 : 0.6) + Math.sin(w) * 5 })) })) };
-  return call('/naver/datalab', { method: 'POST', body: { startDate: start, endDate: end, timeUnit: 'week', keywordGroups: keywords.slice(0, 5).map((k) => ({ groupName: k, keywords: [k] })) } });
+  return { results: [] }; // not used live: trend counts as neutral (0.5) in the product score
 }
 
 // ---------- 도매꾹 / 도매매 ----------
@@ -113,6 +115,7 @@ export function normalizeSupplierItems(j, market = 'dome') {
     stock: Number(it.qty?.inventory ?? it.inventory ?? it.qty ?? it.stock ?? 999), thumb: it.thumb || it.image || it.img || '',
     url: it.url || (it.no ? `https://${market === 'supply' ? 'domemedb.domeggook.com/index/item/supplyView.php?sId=' : 'domeggook.com/'}${it.no}` : ''),
     ship: Number(it.deli?.days ?? it.dlvDays ?? 2), market,
+    moq: Number(it.unitQty ?? it.qty?.domeMoq ?? 1) || 1, // minimum order quantity (must be 1 for dropshipping)
   })).filter((x) => x.title);
 }
 
