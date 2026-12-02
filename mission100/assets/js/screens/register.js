@@ -2,13 +2,11 @@
 import { products, product, db, rules, propose, audit, isLive, saveProduct } from '../state.js';
 import { card, table, won, badge, icon, field, inp, sel, toast, busy, $, $$, esc, download } from '../ui.js';
 import { coupang } from '../api.js';
-import { to900 } from '../calc.js';
 import { productPicker, needProducts } from '../widgets.js';
-import { loadSupplier, trimMeta, noticeDefault, attrDefault, detailHtml, buildPayload, shippingTemplate } from '../coupang-product.js';
+import { loadSupplier, trimMeta, buildPayload, shippingTemplate, fillDefaults, defaultItems, validate, form } from '../coupang-product.js';
 
 let pid = null;
 const KEY = (id) => 'register:' + id;
-const ceil100 = (x) => Math.ceil(x / 100) * 100;
 
 export default {
   async render(root) {
@@ -91,15 +89,6 @@ export default {
       if ($('#cat')) st.categoryCode = $('#cat').value.trim();
       save();
     };
-    const fillDefaults = (t) => {
-      if (!st.sup || !st.meta) return;
-      const ns = st.meta.notices;
-      if (!ns.some((n) => n.name === st.noticeCategory)) st.noticeCategory = (ns.find((n) => n.name === st.sup.noticeType) || ns.find((n) => n.name === '기타 재화') || ns[0])?.name;
-      const det = ns.find((n) => n.name === st.noticeCategory)?.details || [];
-      st.notices = Object.fromEntries(det.map((d) => [d.name, st.notices?.[d.name] || noticeDefault(d.name, st.sup, t)]));
-      if (st.sup.options.length && st.optAttr == null) st.optAttr = (st.meta.attrs.find((a) => a.exposed && (a.name === st.sup.optionName || st.sup.optionName.includes(a.name))) || st.meta.attrs.find((a) => a.exposed && a.required && a.type === 'STRING'))?.name || '';
-      st.attrs = Object.fromEntries(st.meta.attrs.filter((a) => a.required).map((a) => [a.name, st.attrs?.[a.name] || attrDefault(a, st.sup)]));
-    };
 
     $('#pp').onchange = (e) => { pid = e.target.value; this.render(root); };
     $('#ld').onclick = (e) => busy(e.currentTarget, async () => {
@@ -108,12 +97,8 @@ export default {
       collect();
       st.sup = await loadSupplier(no, market);
       saveProduct({ id: p.id, supplier: { ...(p.supplier || {}), market, no }, supply: p.supply || st.sup.price, shipping: p.shipping ?? st.sup.shipFee, stock: st.sup.stock });
-      const floorFor = (cost) => to900((R.minProfit + cost) / (1 - fee), true); // lowest ₩…900 price that keeps the minimum profit
-      const base = p.price || to900(((st.sup.price + st.sup.shipFee) / (1 - fee)) / (1 - R.minMargin), true);
-      st.items = st.sup.options.length
-        ? st.sup.options.map((o) => ({ use: true, itemName: o.name.replace(/^\d+\.\s*/, ''), delta: o.delta, price: Math.max(ceil100(base + o.delta / (1 - fee)), floorFor(st.sup.price + o.delta + st.sup.shipFee)), stock: o.stock }))
-        : [{ use: true, itemName: '1개', delta: 0, price: Math.max(base, floorFor(st.sup.price + st.sup.shipFee)), stock: st.sup.stock }];
-      fillDefaults(db.get('coupangTemplate', null)); save();
+      st.items = defaultItems(p, st.sup);
+      fillDefaults(st, db.get('coupangTemplate', null)); save();
       audit('product', `Loaded supplier ${no} for registration of ${p.name}`); this.render(root);
     });
     if ($('#catp')) $('#catp').onchange = (e) => { if (e.target.value) { $('#cat').value = e.target.value; st.categoryName = ''; } };
@@ -132,9 +117,9 @@ export default {
       st.meta = trimMeta(await coupang.categoryMeta(st.categoryCode));
       st.categoryName = st.predicted?.code === st.categoryCode ? st.predicted.name : cats.find(([c]) => c === st.categoryCode)?.[1] ? 'same as ' + cats.find(([c]) => c === st.categoryCode)[1].slice(0, 20) : '';
       st.noticeCategory = null; st.optAttr = null;
-      fillDefaults(await shippingTemplate().catch(() => db.get('coupangTemplate', null))); save(); this.render(root);
+      fillDefaults(st, await shippingTemplate().catch(() => db.get('coupangTemplate', null))); save(); this.render(root);
     });
-    if ($('#nc')) $('#nc').onchange = (e) => { collect(); st.noticeCategory = e.target.value; st.notices = {}; fillDefaults(db.get('coupangTemplate', null)); save(); this.render(root); };
+    if ($('#nc')) $('#nc').onchange = (e) => { collect(); st.noticeCategory = e.target.value; st.notices = {}; fillDefaults(st, db.get('coupangTemplate', null)); save(); this.render(root); };
     if ($('#oa')) $('#oa').onchange = () => { collect(); this.render(root); };
     $$('[data-price],[data-use]', root).forEach((b) => b.addEventListener('change', () => { collect(); this.render(root); }));
     $$('#dn,#br,#sd,#tg,#ui,[data-iname],[data-notice],[data-attr]', root).forEach((b) => b.addEventListener('change', () => { collect(); const ok = validate(p, st).every((c) => c.ok || !c.block); if ($('#send')) $('#send').disabled = !ok || !!p.sellerProductId; }));
@@ -158,44 +143,3 @@ export default {
   },
 };
 
-function form(p, st) {
-  const s = st.sup, used = st.items.filter((i) => i.use);
-  return {
-    categoryCode: st.categoryCode, name: (st.displayName || p.name).slice(0, 100), displayName: st.displayName || p.title || p.name, brand: st.brand, shipDays: st.shipDays,
-    tags: st.tags.length ? st.tags : [...(p.keywords || []), ...s.keywords].slice(0, 10), images: [s.thumb].filter(Boolean), noticeCategory: st.noticeCategory, notices: st.notices || {},
-    html: detailHtml(db.get('listing:' + p.id, {}).page, s, st.useImages), sku: `${s.market}-${s.no}`,
-    items: used.map((it) => ({ itemName: it.itemName, price: it.price, stock: it.stock, attrs: { ...(st.attrs || {}), ...(st.optAttr ? { [st.optAttr]: it.itemName } : {}) } })),
-  };
-}
-
-function validate(p, st) {
-  const s = st.sup, m = st.meta, R = rules(), fee = p.feeRate ?? R.feeRate;
-  const used = (st.items || []).filter((i) => i.use);
-  const c = (ok, text, block = true) => ({ ok: !!ok, text, block });
-  if (!isLive()) return [c(false, 'Connect the Worker in Settings & APIs')];
-  if (!s) return [c(false, 'Load the supplier item (step 1)')];
-  const out = [
-    c(!s.denyMarket, s.denyMarket ? 'The supplier forbids selling on open markets' : 'Supplier allows open-market resale'),
-    c(s.status === '판매중', `Supplier status: ${s.status || 'unknown'}`),
-    c(s.moq <= 1, s.moq > 1 ? `Supplier sells in units of ${s.moq}` : 'Sold one at a time'),
-    c(s.stock >= R.minStock, `Supplier stock ${s.stock} (minimum ${R.minStock})`, false),
-    c(s.thumb, 'Main image found'),
-    c(s.imageLicense || !st.useImages, s.imageLicense ? 'Supplier allows reusing its images' : 'Supplier does not allow image reuse: untick “Use the supplier’s detail images” and use your own main photo in WING'),
-    c(m, m ? `Category ${st.categoryCode} requirements loaded` : 'Load the category requirements (step 2)'),
-  ];
-  if (!m) return out;
-  const det = m.notices.find((n) => n.name === st.noticeCategory)?.details || [];
-  const missN = det.filter((d) => d.required && !String(st.notices?.[d.name] || '').trim()).map((d) => d.name);
-  const missA = m.attrs.filter((a) => a.required && a.name !== st.optAttr && !String(st.attrs?.[a.name] || '').trim()).map((a) => a.name);
-  const low = used.filter((i) => i.price * (1 - fee) - (s.price + i.delta + s.shipFee) < R.minProfit);
-  out.push(
-    c((st.displayName || '').trim().length >= 5, 'Display name filled in'),
-    c(used.length, `${used.length} option(s) selected`),
-    c(used.every((i) => i.itemName && i.price >= 1000 && i.price % 10 === 0), 'Every option has a name and a price (₩10 steps)'),
-    c(!low.length, low.length ? `${low.length} option(s) under the minimum profit ${won(R.minProfit)}` : `All options keep at least ${won(R.minProfit)} profit`, false),
-    c(!missN.length, missN.length ? `Fill the notice line(s): ${missN.join(', ')}` : 'All required notice lines filled'),
-    c(!missA.length, missA.length ? `Fill the attribute(s): ${missA.join(', ')}` : 'All required attributes filled'),
-    c(!s.options.length || st.optAttr, 'Options are mapped to a category attribute', false),
-  );
-  return out;
-}

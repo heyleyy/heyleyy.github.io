@@ -61,7 +61,7 @@ export default {
   },
 };
 
-async function search(kws, st) {
+export async function search(kws, st) {
   const R = rules();
   // 1) supplier products
   const items = [];

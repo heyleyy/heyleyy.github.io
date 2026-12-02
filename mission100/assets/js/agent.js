@@ -6,6 +6,9 @@ import { unitProfit, breakEvenRoas, maxBid, optimizePrice, keywordVerdict, chanc
 import { claude, supplierSearch, normalizeSupplierItems, naverKeywords, naverShop } from './api.js';
 import { today, addDays } from './ui.js';
 import { autoRun } from './actions.js';
+import { saveProduct } from './state.js';
+import { loadSupplier, defaultItems, prepareRegistration, buildPayload, form, shippingTemplate } from './coupang-product.js';
+import { search as discoverSearch } from './screens/discovery.js';
 
 const r0 = (x) => Math.round(x);
 
@@ -15,9 +18,18 @@ export const TOOLS = [
   { name: 'get_orders', description: 'Order pipeline counts and orders at risk of missing the ship-by date.', input_schema: { type: 'object', properties: { days: { type: 'integer', description: 'Look-back window in days (default 14)' } } } },
   { name: 'get_ad_keywords', description: 'Imported Coupang Ads keyword results with the rule-based verdict (keep, raise, lower bid, pause, exclude).', input_schema: { type: 'object', properties: { productId: { type: 'string' } } } },
   { name: 'optimize_price', description: 'Run the price model for one product: profit-maximising price, price floor, current price, recommended next step (within the max step rule).', input_schema: { type: 'object', properties: { productId: { type: 'string' }, competitorMin: { type: 'number', description: 'Cheapest identical competitor price, if known (Item Winner threshold)' } }, required: ['productId'] } },
-  { name: 'competitor_prices', description: 'Naver Shopping prices for a search query: min, median, max and count.', input_schema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } },
   { name: 'keyword_research', description: 'Naver Search Ad keyword tool: monthly search volume and competition for up to 5 hint keywords and related keywords.', input_schema: { type: 'object', properties: { hints: { type: 'array', items: { type: 'string' }, maxItems: 5 } }, required: ['hints'] } },
   { name: 'search_suppliers', description: 'Search 도매꾹 (market=dome) or 도매매 (market=supply) for dropshipping products. Returns supply price, shipping, stock.', input_schema: { type: 'object', properties: { keyword: { type: 'string' }, market: { type: 'string', enum: ['dome', 'supply'] } }, required: ['keyword'] } },
+  { name: 'discover_products', description: 'Product Discovery: search 도매꾹/도매매 for up to 3 keywords, apply the hard filters (margin, stock, MOQ, shipping, KC/brand risk) and rank by score. Returns the top candidates that passed, with supplier no., cost, suggested price, margin and score.', input_schema: { type: 'object', properties: { keywords: { type: 'array', items: { type: 'string' }, maxItems: 3 }, minMargin: { type: 'number', description: 'default from rules, e.g. 0.25' } }, required: ['keywords'] } },
+  { name: 'get_supplier_item', description: 'Full 도매꾹/도매매 item page facts: title, price, options with price differences and stock, size, origin, manufacturer, image licence, resale ban, keywords. Use before writing copy (only state facts from here).', input_schema: { type: 'object', properties: { no: { type: 'string' }, market: { type: 'string', enum: ['dome', 'supply'] } }, required: ['no'] } },
+  { name: 'add_product_draft', description: 'Add a supplier item to Products & Costs as a draft (local only, nothing goes to Coupang). Returns the productId used by the next steps.', input_schema: { type: 'object', properties: { no: { type: 'string' }, market: { type: 'string', enum: ['dome', 'supply'] }, keyword: { type: 'string', description: 'main search keyword' } }, required: ['no'] } },
+  { name: 'save_listing', description: 'Save the Coupang display name and the detail page copy you wrote (Korean) for a draft product. Use only facts from get_supplier_item; no rankings, superlatives (1위, 최고, 최저가) or medical/efficacy claims.', input_schema: { type: 'object', properties: {
+    productId: { type: 'string' }, displayName: { type: 'string', description: 'Coupang 노출상품명, ≤ 50 chars: 핵심키워드 + 특징 + 규격/수량' },
+    headline: { type: 'string' }, problem: { type: 'string' }, agitate: { type: 'string' }, solution: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } },
+    specs: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, value: { type: 'string' } }, required: ['name', 'value'] } }, tags: { type: 'array', items: { type: 'string' }, description: 'up to 20 search tags' } }, required: ['productId', 'displayName', 'headline', 'bullets'] } },
+  { name: 'prepare_coupang_registration', description: 'Fill the Coupang registration for a draft product (category, 상품고시정보, required attributes, option prices, shipping copied from an approved product) and run the checklist. If the checklist passes and queue is true, puts a "Register on Coupang" item in the approval queue. If something blocks, returns what to fill: call again with attributes/notices. Category: leave empty for Coupang\'s guess, or pass categoryCode (our existing products use the codes shown by list_products).', input_schema: { type: 'object', properties: {
+    productId: { type: 'string' }, categoryCode: { type: 'string' }, attributes: { type: 'object', description: 'required attribute name → value, e.g. {"색상":"베이지"}' }, notices: { type: 'object', description: 'notice line → value' },
+    prices: { type: 'object', description: 'option itemName → price (KRW)' }, skipOptions: { type: 'array', items: { type: 'string' } }, queue: { type: 'boolean', description: 'default true' } }, required: ['productId'] } },
   { name: 'list_experiments', description: 'Experiment log (hypothesis, action, before, after, effect, learning) and saved learnings.', input_schema: { type: 'object', properties: {} } },
   { name: 'simulate_strategy', description: 'Chance of reaching the order goal by the deadline if daily orders change by a factor (Monte-Carlo, 1000 runs).', input_schema: { type: 'object', properties: { label: { type: 'string' }, dailyOrderMultiplier: { type: 'number', description: 'e.g. 1.3 for +30% orders/day' }, extraDailyOrders: { type: 'number', description: 'Additional orders per day, e.g. from a new product' } }, required: ['label'] } },
   { name: 'propose_action', description: 'Put a change into the human approval queue. This does NOT execute anything. Use for every change you recommend.', input_schema: { type: 'object', properties: {
@@ -41,7 +53,7 @@ export async function runTool(name, input = {}) {
     }
     case 'list_products':
       return products().map((p) => ({ id: p.id, name: p.name, price: p.price, supply: p.supply, shipping: p.shipping, feeRate: p.feeRate, unitProfit: r0(unitProfit(p)), margin: +(unitProfit(p) / p.price).toFixed(3),
-        breakEvenRoas: +breakEvenRoas(p).toFixed(2), maxCpcBid: r0(maxBid(p)), priceFloor: priceFloor(p), stock: p.stock, itemWinner: p.itemWinner, weeklyOrders: weeklyOrders(p.id), adCostPerOrder: r0(adCostPerOrder(p.id)), keywords: p.keywords, lastPriceChange: p.lastPriceChange || null }));
+        breakEvenRoas: +breakEvenRoas(p).toFixed(2), maxCpcBid: r0(maxBid(p)), priceFloor: priceFloor(p), stock: p.stock, itemWinner: p.itemWinner, weeklyOrders: weeklyOrders(p.id), adCostPerOrder: r0(adCostPerOrder(p.id)), keywords: p.keywords, lastPriceChange: p.lastPriceChange || null, status: p.status, onCoupang: !!p.sellerProductId, categoryCode: p.categoryCode || null, supplier: p.supplier || null }));
     case 'get_orders': {
       const since = addDays(today(), -(input.days || 14));
       const os = orders().filter((o) => (o.orderedAt || '') >= since);
@@ -57,11 +69,6 @@ export async function runTool(name, input = {}) {
       return { currentPrice: p.price, currentWeeklyProfit: r0(o.current.profit), bestPrice: o.best?.price, bestWeeklyProfit: r0(o.best?.profit || 0), expectedOrdersAtBest: +(o.best?.orders || 0).toFixed(1), priceFloor: o.floor, breakEvenPrice: r0(o.breakEven), recommendedNextPrice: o.nextStep,
         daysSinceLastChange: p.lastPriceChange ? Math.round((new Date(today()) - new Date(p.lastPriceChange)) / 864e5) : null, rules: { maxStep: R.maxPriceStep, minDaysBetweenChanges: R.minDaysBetweenPriceChanges, minProfit: R.minProfit }, model: 'constant elasticity ' + R.elasticity + ' + Item Winner bonus ' + R.iwBonus };
     }
-    case 'competitor_prices': {
-      const j = await naverShop(input.query);
-      const ps = (j.items || []).map((i) => Number(i.lprice)).filter(Boolean).sort((a, b) => a - b);
-      return { count: ps.length, min: ps[0], median: ps[Math.floor(ps.length / 2)], max: ps.at(-1), sample: (j.items || []).slice(0, 8).map((i) => ({ title: String(i.title).replace(/<[^>]+>/g, ''), price: Number(i.lprice), mall: i.mallName })) };
-    }
     case 'keyword_research': {
       const j = await naverKeywords(input.hints || []);
       return (j.keywordList || []).slice(0, 25).map((k) => ({ keyword: k.relKeyword, monthly: vol(k.monthlyPcQcCnt) + vol(k.monthlyMobileQcCnt), competition: k.compIdx }));
@@ -69,6 +76,56 @@ export async function runTool(name, input = {}) {
     case 'search_suppliers': {
       const j = await supplierSearch({ kw: input.keyword, market: input.market || 'dome', sz: 30 });
       return normalizeSupplierItems(j, input.market).slice(0, 15);
+    }
+    case 'discover_products': {
+      const res = await discoverSearch(input.keywords.slice(0, 3), { markets: ['dome', 'supply'], category: '', minMargin: input.minMargin || R.minMargin });
+      db.set('discovery', { ...db.get('discovery', {}), keywords: input.keywords.join(', '), results: res, at: new Date().toISOString(), markets: ['dome', 'supply'], minMargin: input.minMargin || R.minMargin });
+      const pass = res.filter((x) => x.pass);
+      return { searched: res.length, passed: pass.length, top: pass.slice(0, 8).map((x) => ({ no: x.no, market: x.market, title: x.title, cost: x.supply + x.shipping, suggestedPrice: x.price, margin: +x.margin.toFixed(3), unitProfit: r0(x.unit), stock: x.stock, monthlySearches: x.volume, competition: x.comp, score: x.score })),
+        filteredReasons: [...new Set(res.filter((x) => !x.pass).map((x) => x.fail.replace(/\d+/g, 'N')))].slice(0, 6) };
+    }
+    case 'get_supplier_item': {
+      const s = await loadSupplier(input.no, input.market || 'dome');
+      return { ...s, descImages: s.descImages.length };
+    }
+    case 'add_product_draft': {
+      const market = input.market || 'dome', no = String(input.no);
+      const existing = products().find((p) => p.supplier?.no === no);
+      if (existing) return { productId: existing.id, note: 'Already in Products & Costs', status: existing.status };
+      const s = await loadSupplier(no, market);
+      if (s.denyMarket) return { error: 'Supplier forbids open-market resale: pick another item' };
+      if (s.moq > 1) return { error: `Sold in units of ${s.moq}: not suitable for dropshipping` };
+      const tmp = { price: 0, feeRate: R.feeRate };
+      const price = defaultItems(tmp, { ...s, options: [] })[0].price;
+      const p = saveProduct({ name: s.title.slice(0, 60), price, supply: s.price, shipping: s.shipFee, stock: s.stock, status: 'draft', keywords: input.keyword ? [input.keyword.replace(/\s/g, '')] : s.keywords.slice(0, 3), supplier: { market, no, url: `https://domeggook.com/${no}` } });
+      audit('product', 'Agent added draft: ' + p.name);
+      return { productId: p.id, name: p.name, price, supply: s.price, shipping: s.shipFee, unitProfit: r0(unitProfit(p)), options: s.options.length };
+    }
+    case 'save_listing': {
+      const p = product(input.productId); if (!p) return { error: 'Unknown productId' };
+      if (p.sellerProductId) return { error: 'Already on Coupang: use propose_action title_change instead' };
+      const page = { headline: input.headline, problem: input.problem || '', agitate: input.agitate || '', solution: input.solution || '', bullets: input.bullets || [], specs: input.specs || [] };
+      const banned = JSON.stringify(page).match(/(1위|최고|최저가|완벽|유일|치료|효능|의학|무조건|100%)/g);
+      if (banned) return { error: 'Remove claims we cannot prove: ' + [...new Set(banned)].join(', ') };
+      db.set('listing:' + p.id, { ...db.get('listing:' + p.id, {}), page });
+      saveProduct({ id: p.id, title: input.displayName.slice(0, 100), ...(input.tags?.length ? { keywords: input.tags.slice(0, 20) } : {}) });
+      const reg = db.get('register:' + p.id, null); if (reg) db.set('register:' + p.id, { ...reg, displayName: input.displayName, tags: input.tags || reg.tags });
+      return { saved: true, next: 'prepare_coupang_registration' };
+    }
+    case 'prepare_coupang_registration': {
+      const p = product(input.productId); if (!p) return { error: 'Unknown productId' };
+      if (p.sellerProductId) return { error: 'Already registered on Coupang (' + p.sellerProductId + ')' };
+      const r = await prepareRegistration(p, input);
+      const st = r.state, used = st.items.filter((i) => i.use);
+      const summary = { category: `${st.categoryCode} ${st.categoryName || ''}`.trim(), displayName: st.displayName, noticeType: st.noticeCategory, notices: st.notices, attributes: st.attrs, optionAttribute: st.optAttr || null,
+        options: st.items.map((i) => ({ itemName: i.itemName, use: i.use, price: i.price, unitProfit: r0(i.price * (1 - (p.feeRate ?? R.feeRate)) - (st.sup.price + i.delta + st.sup.shipFee)) })),
+        requiredAttributes: st.meta.attrs.filter((a) => a.required).map((a) => a.name), blocking: r.blocking, warnings: r.warnings,
+        images: `Included automatically: the supplier main photo${st.useImages && st.sup.imageLicense ? ` and ${st.sup.descImages.length} supplier detail images in the detail page` : ''}. Nothing to upload by hand.` };
+      if (!r.ready) return { ready: false, ...summary, hint: 'Fill the blocking items and call again. The Coupang Register screen shows the same form.' };
+      if (input.queue === false) return { ready: true, queued: false, ...summary };
+      const body = buildPayload(form(p, st), st.sup, await shippingTemplate());
+      const a = propose({ kind: 'product_create', title: `Register “${st.displayName.slice(0, 40)}” on Coupang`, detail: `${used.length} option(s) · ${used.map((i) => '₩' + i.price.toLocaleString()).join(' / ')} · category ${st.categoryCode} · supplier ${st.sup.no}`, payload: { productId: p.id, body }, source: 'agent' });
+      return { ready: true, queued: true, approvalId: a.id, ...summary, note: 'A team member must approve it in the approval queue; then Coupang reviews it (usually within a day).' };
     }
     case 'list_experiments':
       return { experiments: experiments().slice(0, 20), learnings: learnings().map((l) => l.text) };
@@ -113,6 +170,10 @@ How you work
 - Keywords (W4): prefer long-tail keywords with 1,000–10,000 monthly searches and low/medium competition; exclude keywords that do not match product attributes.
 - Every change goes through propose_action. You cannot change Coupang, ads, prices or social accounts yourself; a person approves each item.
 - Hard rules: profit per order ≥ ₩${R.minProfit}; price change ≤ ₩${R.maxPriceStep} and at most every ${R.minDaysBetweenPriceChanges} days; only one main change per product per week; weekly ad cap ₩${R.weeklyAdCap}.
+- You can run the whole launch pipeline inside this platform, one product at a time:
+  1) discover_products (or search_suppliers) → 2) get_supplier_item for facts → 3) add_product_draft → 4) save_listing with the display name and a PAS detail page you write in Korean from those facts only → 5) prepare_coupang_registration (fills category, notices, attributes, prices and queues "Register on Coupang" for approval).
+  If prepare_coupang_registration reports blocking items, fill what you can from the supplier facts (e.g. 색상, 사이즈) and call it again; ask the user only for facts you cannot find. Prefer the category code of our existing similar products when Coupang's guess looks wrong.
+- Work only with this platform's tools. Do not tell the user to do work elsewhere except steps that have no API (Coupang Ads console, coupons, images); then say exactly what to click. Competitor prices: Naver Shopping API is closed, so ask the user for the cheapest identical Coupang listing if a price decision needs it.
 - Each experiment follows Hypothesis → Action → Before → After → Effect → Learning. Save real lessons with save_learning.
 
 Answer format: start with a one-line diagnosis, then the plan as numbered actions with expected effect in ₩, then what you queued for approval. Be concise. Reply in the language the user writes in (Korean product names stay in Korean). Today is ${today()}.`;
@@ -129,7 +190,7 @@ export async function runAgent(history, userText, onEvent) {
   // Opus only for the weekly judgment; Sonnet for everyday chat (saves POSTECH credits).
   const model = userText === WEEKLY_PROMPT ? s.models.weekly : s.models.orchestrator;
   const system = systemPrompt();
-  for (let step = 0; step < 10; step++) {
+  for (let step = 0; step < 20; step++) {
     // POSTECH GenAI has no prompt caching or adaptive thinking, so the request stays plain.
     const res = await claude({ model, max_tokens: 6000, system, tools: TOOLS, messages: history });
     history.push({ role: 'assistant', content: res.content });

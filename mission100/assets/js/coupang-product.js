@@ -1,7 +1,8 @@
 // Turns a draft product + its 도매꾹 page into a Coupang "create seller product" request.
 // Nothing here writes to Coupang: the request goes to the approval queue (actions.js → product_create).
 import { coupang, supplierItem } from './api.js';
-import { db } from './state.js';
+import { db, rules, isLive } from './state.js';
+import { to900 } from './calc.js';
 import { esc } from './ui.js';
 
 // Shipping / return fields copied from a product that Coupang already approved.
@@ -128,4 +129,102 @@ export function buildPayload(f, s, t) {
     })),
     requiredDocuments: [], extraInfoMessage: '', manufacture: s.manufacturer && !/별도|해당없음/.test(s.manufacturer) ? s.manufacturer : '',
   };
+}
+
+// ---------- shared by the Coupang Register screen and the AI agent ----------
+const ceil100 = (x) => Math.ceil(x / 100) * 100;
+const feeOf = (p) => p.feeRate ?? rules().feeRate;
+
+/** One Coupang item per supplier option; prices keep at least the minimum profit. */
+export function defaultItems(p, s) {
+  const R = rules(), fee = feeOf(p);
+  const floorFor = (cost) => to900((R.minProfit + cost) / (1 - fee), true);
+  const base = p.price || to900(((s.price + s.shipFee) / (1 - fee)) / (1 - R.minMargin), true);
+  return s.options.length
+    ? s.options.map((o) => ({ use: true, itemName: o.name.replace(/^\d+\.\s*/, ''), delta: o.delta, price: Math.max(ceil100(base + o.delta / (1 - fee)), floorFor(s.price + o.delta + s.shipFee)), stock: o.stock }))
+    : [{ use: true, itemName: '1개', delta: 0, price: Math.max(base, floorFor(s.price + s.shipFee)), stock: s.stock }];
+}
+
+/** Picks the notice type and pre-fills notices and required attributes (keeps values already typed). */
+export function fillDefaults(st, t) {
+  if (!st.sup || !st.meta) return st;
+  const ns = st.meta.notices;
+  if (!ns.some((n) => n.name === st.noticeCategory)) st.noticeCategory = (ns.find((n) => n.name === st.sup.noticeType) || ns.find((n) => n.name === '기타 재화') || ns[0])?.name;
+  const det = ns.find((n) => n.name === st.noticeCategory)?.details || [];
+  st.notices = Object.fromEntries(det.map((d) => [d.name, st.notices?.[d.name] || noticeDefault(d.name, st.sup, t)]));
+  if (st.sup.options.length && st.optAttr == null) st.optAttr = (st.meta.attrs.find((a) => a.exposed && (a.name === st.sup.optionName || st.sup.optionName.includes(a.name))) || st.meta.attrs.find((a) => a.exposed && a.required && a.type === 'STRING'))?.name || '';
+  st.attrs = Object.fromEntries(st.meta.attrs.filter((a) => a.required).map((a) => [a.name, st.attrs?.[a.name] || attrDefault(a, st.sup)]));
+  return st;
+}
+
+export function form(p, st) {
+  const s = st.sup, used = st.items.filter((i) => i.use);
+  return {
+    categoryCode: st.categoryCode, name: (st.displayName || p.name).slice(0, 100), displayName: st.displayName || p.title || p.name, brand: st.brand, shipDays: st.shipDays,
+    tags: st.tags?.length ? st.tags : [...(p.keywords || []), ...s.keywords].slice(0, 10), images: [s.thumb].filter(Boolean), noticeCategory: st.noticeCategory, notices: st.notices || {},
+    html: detailHtml(db.get('listing:' + p.id, {}).page, s, st.useImages), sku: `${s.market}-${s.no}`,
+    items: used.map((it) => ({ itemName: it.itemName, price: it.price, stock: it.stock, attrs: { ...(st.attrs || {}), ...(st.optAttr ? { [st.optAttr]: it.itemName } : {}) } })),
+  };
+}
+
+/** Checklist; items with block:true stop the registration. */
+export function validate(p, st) {
+  const s = st.sup, m = st.meta, R = rules(), fee = feeOf(p);
+  const used = (st.items || []).filter((i) => i.use);
+  const c = (ok, text, block = true) => ({ ok: !!ok, text, block });
+  if (!isLive()) return [c(false, 'Connect the Worker in Settings & APIs')];
+  if (!s) return [c(false, 'Load the supplier item (step 1)')];
+  const out = [
+    c(!s.denyMarket, s.denyMarket ? 'The supplier forbids selling on open markets' : 'Supplier allows open-market resale'),
+    c(s.status === '판매중', `Supplier status: ${s.status || 'unknown'}`),
+    c(s.moq <= 1, s.moq > 1 ? `Supplier sells in units of ${s.moq}` : 'Sold one at a time'),
+    c(s.stock >= R.minStock, `Supplier stock ${s.stock} (minimum ${R.minStock})`, false),
+    c(s.thumb, 'Main image found'),
+    c(s.imageLicense || !st.useImages, s.imageLicense ? 'Supplier allows reusing its images' : 'Supplier does not allow image reuse: untick “Use the supplier’s detail images” and use your own main photo in WING'),
+    c(m, m ? `Category ${st.categoryCode} requirements loaded` : 'Load the category requirements (step 2)'),
+  ];
+  if (!m) return out;
+  const det = m.notices.find((n) => n.name === st.noticeCategory)?.details || [];
+  const missN = det.filter((d) => d.required && !String(st.notices?.[d.name] || '').trim()).map((d) => d.name);
+  const missA = m.attrs.filter((a) => a.required && a.name !== st.optAttr && !String(st.attrs?.[a.name] || '').trim()).map((a) => a.name);
+  const low = used.filter((i) => i.price * (1 - fee) - (s.price + i.delta + s.shipFee) < R.minProfit);
+  out.push(
+    c((st.displayName || '').trim().length >= 5, 'Display name filled in'),
+    c(used.length, `${used.length} option(s) selected`),
+    c(used.every((i) => i.itemName && i.price >= 1000 && i.price % 10 === 0), 'Every option has a name and a price (₩10 steps)'),
+    c(!low.length, low.length ? `${low.length} option(s) under the minimum profit ${'₩' + R.minProfit.toLocaleString()}` : `All options keep at least ₩${R.minProfit.toLocaleString()} profit`, false),
+    c(!missN.length, missN.length ? `Fill the notice line(s): ${missN.join(', ')}` : 'All required notice lines filled'),
+    c(!missA.length, missA.length ? `Fill the attribute(s): ${missA.join(', ')}` : 'All required attributes filled'),
+    c(!s.options.length || st.optAttr, 'Options are mapped to a category attribute', false),
+  );
+  return out;
+}
+
+/**
+ * Agent path: does steps 1–4 of the Coupang Register screen in one go and saves the result there.
+ * opts: { categoryCode?, displayName?, attributes?{}, notices?{}, prices?{itemName: price}, skipOptions?[] }
+ * Returns { ready, blocking[], warnings[], state } — nothing is sent to Coupang here.
+ */
+export async function prepareRegistration(p, opts = {}) {
+  const key = 'register:' + p.id;
+  const st = db.get(key, { tags: [], useImages: true, shipDays: 2, brand: '' });
+  if (!p.supplier?.no) throw new Error('This product has no supplier item number');
+  if (!st.sup || st.sup.no !== String(p.supplier.no)) { st.sup = await loadSupplier(p.supplier.no, p.supplier.market || 'dome'); st.items = null; }
+  st.displayName = opts.displayName || st.displayName || p.title || p.name;
+  st.useImages = st.sup.imageLicense;
+  let code = opts.categoryCode ? String(opts.categoryCode) : st.categoryCode;
+  if (!code) { const r = await coupang.predictCategory(st.displayName); code = String(r.data?.predictedCategoryId || ''); st.predicted = { code, name: r.data?.predictedCategoryName || '' }; }
+  if (!code) throw new Error('No category: pass categoryCode');
+  if (code !== st.categoryCode || !st.meta) { st.categoryCode = code; st.meta = trimMeta(await coupang.categoryMeta(code)); st.noticeCategory = null; st.optAttr = null; st.categoryName = st.predicted?.code === code ? st.predicted.name : ''; }
+  if (!st.items) st.items = defaultItems(p, st.sup);
+  if (opts.attributes) st.attrs = { ...(st.attrs || {}), ...opts.attributes };
+  if (opts.notices) st.notices = { ...(st.notices || {}), ...opts.notices };
+  fillDefaults(st, await shippingTemplate());
+  for (const it of st.items) {
+    if (opts.prices?.[it.itemName]) it.price = Math.round(Number(opts.prices[it.itemName]) / 10) * 10;
+    if ((opts.skipOptions || []).includes(it.itemName)) it.use = false;
+  }
+  db.set(key, st);
+  const checks = validate(p, st);
+  return { ready: checks.every((c) => c.ok || !c.block), blocking: checks.filter((c) => !c.ok && c.block).map((c) => c.text), warnings: checks.filter((c) => !c.ok && !c.block).map((c) => c.text), state: st };
 }

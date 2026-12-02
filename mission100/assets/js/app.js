@@ -75,6 +75,18 @@ if (new URLSearchParams(location.search).get('demo') === '1' && !db.get('demo', 
   loadDemo();
 }
 
+// On the team PC, the PC Worker hands over the team token, so nobody has to type it.
+if (!settings().teamToken) {
+  try {
+    const base = (settings().coupangUrl || 'http://localhost:8787').replace(/\/$/, '');
+    const r = await fetch(base + '/local-config', { signal: AbortSignal.timeout(2500) });
+    if (r.ok) {
+      const j = await r.json();
+      if (j.teamToken) { db.set('settings', { ...db.get('settings', {}), teamToken: j.teamToken, ...(j.workerUrl ? { workerUrl: j.workerUrl } : {}) }); setTimeout(() => toast('Connected automatically from this PC', 'ok'), 300); }
+    }
+  } catch { /* not the team PC, or the PC Worker is off: enter the token in Settings */ }
+}
+
 onChange((k) => { if (k === 'approvals') { sidebar(); topbar($('#crumb').textContent); } });
 window.addEventListener('hashchange', route);
 route();
