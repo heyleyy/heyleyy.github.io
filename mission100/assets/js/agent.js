@@ -3,7 +3,7 @@
 // or memory; nothing reaches Coupang, Meta or a supplier until a person clicks Approve.
 import { settings, rules, products, orders, adKeywords, experiments, learnings, kpis, propose, saveIn, audit, product, adCostPerOrder, weeklyOrders, db, isLive, approvals } from './state.js';
 import { unitProfit, breakEvenRoas, maxBid, optimizePrice, keywordVerdict, chanceToReach, priceFloor } from './calc.js';
-import { claude, supplierSearch, normalizeSupplierItems, naverKeywords, naverShop } from './api.js';
+import { claude, supplierSearch, normalizeSupplierItems, naverKeywords, naverMissing, aiKeywordPlan } from './api.js';
 import { today, addDays } from './ui.js';
 import { autoRun } from './actions.js';
 import { saveProduct } from './state.js';
@@ -18,7 +18,7 @@ export const TOOLS = [
   { name: 'get_orders', description: 'Order pipeline counts and orders at risk of missing the ship-by date.', input_schema: { type: 'object', properties: { days: { type: 'integer', description: 'Look-back window in days (default 14)' } } } },
   { name: 'get_ad_keywords', description: 'Imported Coupang Ads keyword results with the rule-based verdict (keep, raise, lower bid, pause, exclude).', input_schema: { type: 'object', properties: { productId: { type: 'string' } } } },
   { name: 'optimize_price', description: 'Run the price model for one product: profit-maximising price, price floor, current price, recommended next step (within the max step rule).', input_schema: { type: 'object', properties: { productId: { type: 'string' }, competitorMin: { type: 'number', description: 'Cheapest identical competitor price, if known (Item Winner threshold)' } }, required: ['productId'] } },
-  { name: 'keyword_research', description: 'Naver Search Ad keyword tool: monthly search volume and competition for up to 5 hint keywords and related keywords.', input_schema: { type: 'object', properties: { hints: { type: 'array', items: { type: 'string' }, maxItems: 5 } }, required: ['hints'] } },
+  { name: 'keyword_research', description: 'Keyword ideas for up to 5 hint keywords. Uses the Naver keyword tool (real monthly searches) when connected; otherwise returns an AI keyword plan with title/tag/ad-only roles and a rough demand level (no real volumes).', input_schema: { type: 'object', properties: { hints: { type: 'array', items: { type: 'string' }, maxItems: 5 } }, required: ['hints'] } },
   { name: 'search_suppliers', description: 'Search 도매꾹 (market=dome) or 도매매 (market=supply) for dropshipping products. Returns supply price, shipping, stock.', input_schema: { type: 'object', properties: { keyword: { type: 'string' }, market: { type: 'string', enum: ['dome', 'supply'] } }, required: ['keyword'] } },
   { name: 'discover_products', description: 'Product Discovery: search 도매꾹/도매매 for up to 3 keywords, apply the hard filters (margin, stock, MOQ, shipping, KC/brand risk) and rank by score. Returns the top candidates that passed, with supplier no., cost, suggested price, margin and score.', input_schema: { type: 'object', properties: { keywords: { type: 'array', items: { type: 'string' }, maxItems: 3 }, minMargin: { type: 'number', description: 'default from rules, e.g. 0.25' } }, required: ['keywords'] } },
   { name: 'get_supplier_item', description: 'Full 도매꾹/도매매 item page facts: title, price, options with price differences and stock, size, origin, manufacturer, image licence, resale ban, keywords. Use before writing copy (only state facts from here).', input_schema: { type: 'object', properties: { no: { type: 'string' }, market: { type: 'string', enum: ['dome', 'supply'] } }, required: ['no'] } },
@@ -71,8 +71,13 @@ export async function runTool(name, input = {}) {
         daysSinceLastChange: p.lastPriceChange ? Math.round((new Date(today()) - new Date(p.lastPriceChange)) / 864e5) : null, rules: { maxStep: R.maxPriceStep, minDaysBetweenChanges: R.minDaysBetweenPriceChanges, minProfit: R.minProfit }, model: 'constant elasticity ' + R.elasticity + ' + Item Winner bonus ' + R.iwBonus };
     }
     case 'keyword_research': {
-      const j = await naverKeywords(input.hints || []);
-      return (j.keywordList || []).slice(0, 25).map((k) => ({ keyword: k.relKeyword, monthly: vol(k.monthlyPcQcCnt) + vol(k.monthlyMobileQcCnt), competition: k.compIdx }));
+      try {
+        const j = await naverKeywords(input.hints || []);
+        return (j.keywordList || []).slice(0, 25).map((k) => ({ keyword: k.relKeyword, monthly: vol(k.monthlyPcQcCnt) + vol(k.monthlyMobileQcCnt), competition: k.compIdx }));
+      } catch (e) {
+        if (!naverMissing(e)) throw e;
+        return { source: 'AI estimate (Naver not connected: no real search volumes)', keywords: await aiKeywordPlan({ name: (input.hints || []).join(' '), seeds: input.hints || [] }) };
+      }
     }
     case 'search_suppliers': {
       const j = await supplierSearch({ kw: input.keyword, market: input.market || 'dome', sz: 30 });
@@ -178,7 +183,7 @@ How you work
 - Always look at data with tools before recommending anything. Never invent numbers; quote tool results.
 - Money is calculated by the tools, not by you. Use unitProfit, breakEvenRoas, maxCpcBid and optimize_price outputs as given.
 - Diagnose with the funnel Sales = Exposure × CTR × CVR × AOV and name the weakest step. Benchmarks (W5): CTR 1–2.5%, CVR 2–5%, ROAS ≥ break-even.
-- Keywords (W4): prefer long-tail keywords with 1,000–10,000 monthly searches and low/medium competition; exclude keywords that do not match product attributes.
+- Keywords (W4): prefer specific long-tail keywords (item + attribute/use/size) in titles and broad words only as ad bids; exclude keywords that do not match product attributes. Naver search volumes are usually not available (not connected): then judge from specificity and from the Coupang Ads report (get_ad_keywords) once ads run.
 - Every change goes through propose_action. You cannot change Coupang, ads, prices or social accounts yourself; a person approves each item.
 - Hard rules: profit per order ≥ ₩${R.minProfit}; price change ≤ ₩${R.maxPriceStep} and at most every ${R.minDaysBetweenPriceChanges} days; only one main change per product per week; weekly ad cap ₩${R.weeklyAdCap}.
 - You can run the whole launch pipeline inside this platform, one product at a time:

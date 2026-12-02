@@ -1,7 +1,7 @@
 import { rules, db, saveProduct, audit, settings } from '../state.js';
 import { card, table, won, pct, badge, icon, field, inp, toast, busy, $, $$, esc, num, kfmt, today } from '../ui.js';
 import { productScore, demandScore, compLevel, to900 } from '../calc.js';
-import { supplierSearch, normalizeSupplierItems, naverKeywords, naverShop, naverTrend, claudeJSON } from '../api.js';
+import { supplierSearch, normalizeSupplierItems, naverKeywords, naverShop, naverTrend, claudeJSON, naverMissing } from '../api.js';
 
 const vol = (v) => (typeof v === 'number' ? v : String(v).includes('<') ? 5 : Number(v) || 0);
 
@@ -18,7 +18,7 @@ export default {
         <div class="field"><span>Suppliers</span><div class="chips">${[['dome', '도매꾹'], ['supply', '도매매']].map(([k, l]) => `<span class="chip ${st.markets.includes(k) ? 'on' : ''}" data-m="${k}">${l}</span>`).join('')}</div></div>
         ${field('Minimum margin after fees', inp('mm', st.minMargin, 'type="number" step="0.01"'), 'Hard filter. 0.25 = 25%')}
         <div class="row"><button class="btn" id="go">${icon('search', 12, 3)} Search & score</button><button class="btn ghost" id="sug">${icon('bot', 12)} Suggest keywords</button></div>
-        <p class="note">Score = 30% demand + 30% margin + 15% low competition + 15% rising trend + 10% fast shipping. Hard filters: margin, stock ≥ ${rules().minStock}, shipping ≤ 2 days, KC/brand risk words.</p>
+        <p class="note">Score = 30% demand + 30% margin + 15% low competition + 15% rising trend + 10% fast shipping. Without Naver keys, demand, competition and trend are neutral for every item, so margin and shipping decide the order.</p><p class="note"> Hard filters: margin, stock ≥ ${rules().minStock}, shipping ≤ 2 days, KC/brand risk words.</p>
       </div>`)}
       ${card('Why #1?', top ? esc(top.title) : 'Run a search to see the evidence for the top pick', top ? whyTop(top) : '<div class="empty">No results yet</div>')}
     </div>
@@ -28,8 +28,8 @@ export default {
       { label: 'Supply + ship', align: 'r', fmt: (r) => won(r.supply + r.shipping) },
       { label: 'Suggested price', align: 'r', fmt: (r) => won(r.price) },
       { label: 'Margin', align: 'r', fmt: (r) => `<b class="${r.margin >= st.minMargin ? 'up' : 'down'}">${pct(r.margin)}</b>` },
-      { label: 'Searches / mo', align: 'r', fmt: (r) => kfmt(r.volume) },
-      { label: 'Competition', align: 'c', fmt: (r) => badge(r.comp || '?', r.comp === '높음' ? 'red' : r.comp === '중간' ? 'orange' : 'green') },
+      { label: 'Searches / mo', align: 'r', fmt: (r) => (st.noDemand ? '–' : kfmt(r.volume)) },
+      { label: 'Competition', align: 'c', fmt: (r) => (st.noDemand ? '–' : badge(r.comp || '?', r.comp === '높음' ? 'red' : r.comp === '중간' ? 'orange' : 'green')) },
       { label: 'Stock', align: 'r', fmt: (r) => num(r.stock) },
       { label: 'Score', align: 'r', fmt: (r) => (r.pass ? `<b style="font-size:15px">${r.score}</b>` : `<span class="sub" title="${esc(r.fail)}">${badge('filtered', 'gray')}<br>${esc(r.fail)}</span>`) },
       { label: '', align: 'r', fmt: (r, i) => (r.pass ? `<button class="btn sm ghost" data-add="${i}">${icon('plus', 12, 3)} Add</button>` : '') },
@@ -71,7 +71,9 @@ export async function search(kws, st) {
   }
   // 2) demand and competition (Naver keyword tool)
   const kinfo = {};
-  try { for (const k of (await naverKeywords(kws)).keywordList || []) kinfo[k.relKeyword] = { volume: vol(k.monthlyPcQcCnt) + vol(k.monthlyMobileQcCnt), comp: k.compIdx }; } catch (e) { toast('Keyword tool: ' + e.message, 'err'); }
+  let hasDemand = true;
+  try { for (const k of (await naverKeywords(kws)).keywordList || []) kinfo[k.relKeyword] = { volume: vol(k.monthlyPcQcCnt) + vol(k.monthlyMobileQcCnt), comp: k.compIdx }; } catch (e) { hasDemand = false; if (!naverMissing(e)) toast('Keyword tool: ' + e.message, 'err'); }
+  st.noDemand = !hasDemand;
   // 3) trend (DataLab): last 8 weeks vs previous 8
   const trend = {};
   try { for (const r of (await naverTrend(kws, 16)).results || []) { const d = r.data.map((x) => x.ratio); const a = avg(d.slice(-8)), b = avg(d.slice(0, 8)) || 1; trend[r.title] = Math.max(0, Math.min(1, 0.5 + (a / b - 1))); } } catch (e) { console.warn(e); }
@@ -92,7 +94,8 @@ export async function search(kws, st) {
     else if (it.stock < R.minStock) fail = `stock ${it.stock}`;
     else if (it.ship > 2) fail = `ships in ${it.ship} days`;
     else if (risk.test(it.title)) fail = 'KC / brand risk';
-    const score = productScore({ demand: demandScore(ki.volume), margin: Math.min(1, mg / 0.4), competition: compLevel(ki.comp), trend: trend[it.keyword] ?? 0.5, fulfil: it.ship <= 1 ? 1 : 0.6 });
+    // Without Naver, demand and competition are the same for every item (neutral), so the ranking comes from margin and shipping speed.
+    const score = productScore({ demand: hasDemand ? demandScore(ki.volume) : 0.5, margin: Math.min(1, mg / 0.4), competition: hasDemand ? compLevel(ki.comp) : 0.5, trend: trend[it.keyword] ?? 0.5, fulfil: it.ship <= 1 ? 1 : 0.6 });
     return { ...it, price: sp, margin: mg, unit, volume: ki.volume || 0, comp: ki.comp || '', trend: trend[it.keyword] ?? null, marketPrice: market, score, pass: !fail, fail };
   }).sort((a, b) => (b.pass - a.pass) || b.score - a.score).slice(0, 60);
 }

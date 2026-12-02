@@ -8,7 +8,7 @@ const SERVICES = [
   ['claude', 'Claude via POSTECH GenAI', 'Copilot, weekly judgment, copywriting', 'POSTECH_API_KEYS (or ANTHROPIC_API_KEY)'],
   ['gemini', 'Gemini image', 'Ad images from product photos', 'GEMINI_API_KEY'],
   ['coupang', 'Coupang WING Open API', 'Products, prices, orders, tracking · via the PC Worker (registered IP)','COUPANG_ACCESS_KEY · COUPANG_SECRET_KEY · COUPANG_VENDOR_ID'],
-  ['naverAds', 'Naver Search Ad', 'Keyword volume and competition', 'NAVER_AD_API_KEY · NAVER_AD_SECRET · NAVER_AD_CUSTOMER_ID'],
+  ['naverAds', 'Naver Search Ad (optional, not used)', 'Off: keyword plans come from the AI and real results from the Coupang Ads report. Add keys only if you sign up later', 'NAVER_AD_API_KEY · NAVER_AD_SECRET · NAVER_AD_CUSTOMER_ID'],
   ['domeggook', '도매꾹 / 도매매', 'Supplier products and stock', 'DOMEGGOOK_API_KEY'],
   ['instagram', 'Instagram Graph API', 'Publish approved posts', 'IG_USER_ID · META_ACCESS_TOKEN'],
   ['threads', 'Threads API', 'Publish approved posts', 'THREADS_USER_ID · THREADS_ACCESS_TOKEN'],

@@ -107,6 +107,29 @@ export const coupang = {
 };
 
 // ---------- Naver ----------
+/** True when the Worker answers that Naver Search Ad keys are not set (we run without Naver by default). */
+export const naverMissing = (e) => e?.status === 503 || /Not configured/.test(e?.message || '');
+
+/**
+ * Keyword plan without Naver: the AI picks Korean shopping keywords from the product facts and sorts them into
+ * title / tag / ad (W4 logic, judged from specificity because there are no search volumes). Real performance
+ * comes later from the Coupang Ads report (Ads & Coupons).
+ */
+export async function aiKeywordPlan({ name, facts = '', seeds = [] }) {
+  const out = await claudeJSON({ max_tokens: 2500,
+    prompt: `Build a Coupang keyword plan in Korean for this product.
+Product: ${name}
+Facts: ${facts || '-'}
+Seed keywords: ${seeds.join(', ') || '-'}
+Give 15–20 keywords Korean shoppers would type on Coupang. No brand names we do not sell, no keywords that do not match the product's attributes (W4).
+use = "title" for specific long-tail phrases (2–3 words: item + attribute/use/size) — 5 to 6 of them;
+use = "ad bid only" for broad, very competitive single words (e.g. 리빙박스);
+use = "tag" for the rest (synonyms, uses, situations).
+level = your rough guess of demand: "high" | "medium" | "low".`,
+    schema: { type: 'object', properties: { keywords: { type: 'array', items: { type: 'object', properties: { keyword: { type: 'string' }, use: { type: 'string', enum: ['title', 'tag', 'ad bid only'] }, level: { type: 'string', enum: ['high', 'medium', 'low'] } }, required: ['keyword', 'use', 'level'] } } }, required: ['keywords'] } });
+  return out.keywords.map((k) => ({ keyword: k.keyword.replace(/\s+/g, ' ').trim(), volume: null, comp: '', level: k.level, use: k.use, source: 'AI' }));
+}
+
 export async function naverKeywords(hints) {
   if (demo()) return demoKeywords(hints);
   return call('/naver/keywords', { query: { hint: hints.slice(0, 5).join(',') } });

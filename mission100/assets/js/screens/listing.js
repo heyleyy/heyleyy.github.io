@@ -1,6 +1,6 @@
 import { products, product, propose, db, settings, audit, assets } from '../state.js';
 import { card, table, badge, icon, toast, busy, $, $$, esc, num, kfmt, download } from '../ui.js';
-import { naverKeywords, claudeJSON } from '../api.js';
+import { naverKeywords, claudeJSON, aiKeywordPlan, naverMissing } from '../api.js';
 import { productPicker, needProducts } from '../widgets.js';
 
 let pid = null;
@@ -40,10 +40,10 @@ export default {
         <div class="stack mt">${st.titles.length ? st.titles.map((t, i) => { const s = scoreTitle(t.title, st.plan); return `<div class="approval"><div class="row between"><b style="font-size:13.5px">${esc(t.title)}</b>${badge(s.score + ' / 100', s.score >= 75 ? 'green' : 'orange')}</div>
           <div class="m">${s.hit}/${s.total} target keywords · ${s.len} chars${s.banned.length ? ' · banned: ' + s.banned.join(', ') : ''} · ${esc(t.why || '')}</div><button class="btn sm" data-use="${i}">${icon('send', 12)} Propose this title</button></div>`; }).join('') : '<div class="empty">Build the keyword plan, then generate titles</div>'}</div>
         <div class="row mt"><button class="btn" id="gen">${icon('bot', 12)} Suggest 3 titles</button></div>`)}
-      ${card('Keyword plan', 'Naver keyword tool · long-tail 1k–10k searches with low/medium competition go in the title (W4)', `
+      ${card('Keyword plan', st.plan[0]?.source === 'AI' ? 'AI keyword plan (no search volumes: Naver is not connected). Check real results later in Ads & Coupons.' : 'Naver keyword tool · long-tail 1k–10k searches with low/medium competition go in the title (W4)', `
         <div class="row mb"><input class="in" id="hints" style="flex:1" value="${esc((p.keywords || []).join(', '))}" placeholder="up to 5 seed keywords"><button class="btn ghost" id="plan">${icon('search', 12)} Analyze</button></div>
-        <div class="scroll" style="max-height:340px">${table([{ label: 'Keyword', fmt: (k) => `<b>${esc(k.keyword)}</b>` }, { label: 'Searches/mo', align: 'r', fmt: (k) => kfmt(k.volume) },
-          { label: 'Competition', align: 'c', fmt: (k) => badge(k.comp, k.comp === '높음' ? 'red' : k.comp === '중간' ? 'orange' : 'green') },
+        <div class="scroll" style="max-height:340px">${table([{ label: 'Keyword', fmt: (k) => `<b>${esc(k.keyword)}</b>` }, { label: 'Searches/mo', align: 'r', fmt: (k) => (k.volume == null ? `<span class="sub">${esc(k.level || '–')}</span>` : kfmt(k.volume)) },
+          { label: 'Competition', align: 'c', fmt: (k) => (k.comp ? badge(k.comp, k.comp === '높음' ? 'red' : k.comp === '중간' ? 'orange' : 'green') : '–') },
           { label: 'Use in', align: 'r', fmt: (k) => badge(k.use, k.use === 'title' ? 'teal' : k.use === 'tag' ? 'gray' : 'dark') }], st.plan, { emptyText: 'Press Analyze' })}</div>`)}
     </div>
     <div class="grid g32">
@@ -58,15 +58,25 @@ export default {
 
     const save = () => db.set('listing:' + p.id, st);
     $('#pp').onchange = (e) => { pid = e.target.value; this.render(root); };
+    const buildPlan = async (hints) => {
+      try {
+        const j = await naverKeywords(hints);
+        st.plan = (j.keywordList || []).map((k) => ({ keyword: k.relKeyword, volume: vol(k.monthlyPcQcCnt) + vol(k.monthlyMobileQcCnt), comp: k.compIdx })).map((k) => ({ ...k, use: useOf(k) }))
+          .sort((a, b) => (a.use === 'title' ? -1 : 0) - (b.use === 'title' ? -1 : 0) || b.volume - a.volume).slice(0, 40);
+      } catch (er) {
+        if (!naverMissing(er)) throw er;
+        const reg = db.get('register:' + p.id, {}).sup;
+        st.plan = await aiKeywordPlan({ name: p.title || p.name, facts: reg ? `${reg.title}; size ${reg.size}; options ${reg.options.map((o) => o.name).join(' / ')}; supplier keywords ${reg.keywords.join(', ')}` : '', seeds: hints });
+        st.plan.sort((a, b) => (a.use === 'title' ? -1 : 0) - (b.use === 'title' ? -1 : 0));
+      }
+      save();
+    };
     $('#plan').onclick = (e) => busy(e.currentTarget, async () => {
-      const hints = $('#hints').value.split(',').map((s) => s.trim()).filter(Boolean);
-      const j = await naverKeywords(hints);
-      st.plan = (j.keywordList || []).map((k) => ({ keyword: k.relKeyword, volume: vol(k.monthlyPcQcCnt) + vol(k.monthlyMobileQcCnt), comp: k.compIdx })).map((k) => ({ ...k, use: useOf(k) }))
-        .sort((a, b) => (a.use === 'title' ? -1 : 0) - (b.use === 'title' ? -1 : 0) || b.volume - a.volume).slice(0, 40);
-      save(); this.render(root);
+      await buildPlan($('#hints').value.split(',').map((s) => s.trim()).filter(Boolean));
+      this.render(root);
     });
     $('#gen').onclick = (e) => busy(e.currentTarget, async () => {
-      if (!st.plan.length) throw new Error('Run the keyword plan first');
+      if (!st.plan.length) await buildPlan(p.keywords || []); // no plan yet: make one first (AI if Naver is not connected)
       const out = await claudeJSON({ model: settings().models.skill,
         prompt: `Write 3 Coupang product titles in Korean for: ${p.name}. Current title: ${cur}.\nTarget keywords (use most of them naturally): ${st.plan.filter((k) => k.use === 'title').slice(0, 6).map((k) => k.keyword).join(', ')}.\nFormula: brand(optional) + main keyword + long-tail keywords + key attribute (size, quantity, material). Max 50 characters. No promotional words (${BANNED.join(', ')}), no repeated words.`,
         schema: { type: 'object', properties: { titles: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, why: { type: 'string', description: 'one short reason in English' } }, required: ['title', 'why'] } } }, required: ['titles'] } });
