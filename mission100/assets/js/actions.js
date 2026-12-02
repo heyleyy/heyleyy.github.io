@@ -44,6 +44,19 @@ export const KINDS = {
       return 'Title updated (manual)';
     },
   },
+  product_create: {
+    label: 'Register on Coupang', auto: null,
+    async run(p) {
+      if (!isLive()) throw new Error('Connect the Worker first (Settings & APIs)');
+      const prod = product(p.productId);
+      if (prod?.sellerProductId) throw new Error('This product is already registered (sellerProductId ' + prod.sellerProductId + ')');
+      const r = await coupang.createProduct(p.body);
+      if (r.code && r.code !== 'SUCCESS' && r.code !== 200) throw new Error('Coupang: ' + (r.message || r.code));
+      const spid = String(r.data ?? '');
+      saveProduct({ id: p.productId, sellerProductId: spid, coupangStatus: '승인요청', title: p.body.displayProductName, price: p.body.items?.[0]?.salePrice, registeredAt: new Date().toISOString() });
+      return `Sent to Coupang (sellerProductId ${spid}). Coupang reviews it, usually within a day; then press Import from Coupang in Products & Costs.`;
+    },
+  },
   instagram_post: {
     label: 'Instagram post', auto: 'publish',
     async run(p) {

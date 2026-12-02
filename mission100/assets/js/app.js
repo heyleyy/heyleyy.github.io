@@ -7,7 +7,7 @@ import { modal } from './ui.js';
 
 export const SCREENS = [
   ['dashboard', 'Dashboard', 'home'], ['discovery', 'Product Discovery', 'search'], ['products', 'Products & Costs', 'box'],
-  ['pricing', 'Price Optimizer', 'tag'], ['listing', 'Listing Builder', 'edit'], ['studio', 'Content Studio', 'image'],
+  ['pricing', 'Price Optimizer', 'tag'], ['listing', 'Listing Builder', 'edit'], ['studio', 'Content Studio', 'image'], ['register', 'Coupang Register', 'upload'],
   ['ads', 'Ads & Coupons', 'mega'], ['social', 'Social Posts', 'share'], ['orders', 'Orders', 'truck'],
   ['strategy', 'Strategy Lab', 'flask'], ['agent', 'Agent Copilot', 'bot'],
 ];

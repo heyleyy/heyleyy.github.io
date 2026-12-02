@@ -56,7 +56,7 @@ export default {
     $$('[data-add]', root).forEach((b) => b.addEventListener('click', () => {
       const r = res[+b.dataset.add];
       saveProduct({ name: r.title, price: r.price, supply: r.supply, shipping: r.shipping, stock: r.stock, status: 'draft', keywords: [r.keyword.replace(/\s/g, '')], supplier: { market: r.market, no: r.no, url: r.url } });
-      audit('product', 'Added from discovery: ' + r.title); toast('Added to Products & Costs as a draft', 'ok');
+      audit('product', 'Added from discovery: ' + r.title); toast('Added as a draft. Next: Listing Builder for the text, then Coupang Register.', 'ok');
     }));
   },
 };

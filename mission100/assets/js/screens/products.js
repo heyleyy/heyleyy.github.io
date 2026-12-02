@@ -3,6 +3,7 @@ import { card, table, won, pct, badge, icon, field, inp, sel, modal, toast, busy
 import { unitProfit, breakEvenRoas, maxBid, priceFloor, margin } from '../calc.js';
 import { coupang, supplierItem, normalizeSupplierItems } from '../api.js';
 import { rerender } from '../app.js';
+import { pickTemplate } from '../coupang-product.js';
 
 let selected = null;
 
@@ -99,7 +100,9 @@ async function importFromCoupang() {
     const item = d.data?.items?.[0] || {};
     const existing = products().find((x) => String(x.sellerProductId) === String(sp.sellerProductId));
     saveProduct({ ...(existing ? { id: existing.id } : { supply: 0, shipping: 3000 }), name: d.data?.sellerProductName || sp.sellerProductName, title: d.data?.displayProductName || '', sellerProductId: String(sp.sellerProductId),
-      vendorItemId: String(item.vendorItemId || ''), price: item.salePrice || existing?.price || 0, lastRead: new Date().toISOString() });
+      vendorItemId: String(item.vendorItemId || ''), price: item.salePrice || existing?.price || 0, lastRead: new Date().toISOString(),
+      categoryCode: d.data?.displayCategoryCode ? String(d.data.displayCategoryCode) : existing?.categoryCode, coupangStatus: d.data?.statusName || existing?.coupangStatus, ...(item.vendorItemId && existing?.status === 'draft' ? { status: 'live' } : {}) });
+    if (d.data) db.set('coupangTemplate', pickTemplate(d.data)); // shipping / return settings reused when registering new products
     n++;
   }
   audit('coupang', `Imported ${n} product(s)`);

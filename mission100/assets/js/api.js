@@ -72,7 +72,16 @@ export const coupang = {
   product: (sellerProductId) => cp('GET', `/v2/providers/seller_api/apis/api/v1/marketplace/seller-products/${sellerProductId}`),
   /** Order sheets by status: ACCEPT, INSTRUCT, DEPARTURE, DELIVERING, FINAL_DELIVERY */
   orders: (from, to, status) => cp('GET', '/v2/providers/openapi/apis/api/v4/vendors/{vendorId}/ordersheets', { query: { createdAtFrom: from, createdAtTo: to, status, maxPerPage: 50 } }),
+  // ----- product registration helpers (read only) -----
+  /** Coupang's category guess from a product name (often wrong: always let a person confirm). */
+  predictCategory: (productName) => cp('POST', '/v2/providers/openapi/apis/api/v1/categorization/predict', { body: { productName } }),
+  /** Required notices (상품고시정보), attributes and certifications for a display category. */
+  categoryMeta: (code) => cp('GET', `/v2/providers/seller_api/apis/api/v1/marketplace/meta/category-related-metas/display-category-codes/${code}`),
+  outboundPlaces: () => cp('GET', '/v2/providers/marketplace_openapi/apis/api/v1/vendor/shipping-place/outbound', { query: { pageSize: 50, pageNum: 1 } }),
+  returnCenters: () => cp('GET', '/v2/providers/openapi/apis/api/v4/vendors/{vendorId}/returnShippingCenters', { query: { pageNum: 1, pageSize: 50 } }),
   // ----- write calls: only used from the approval queue -----
+  /** Registers a new product; with requested:true Coupang starts its review (승인 요청) right away. */
+  createProduct: (body) => cp('POST', '/v2/providers/seller_api/apis/api/v1/marketplace/seller-products', { body, write: true }),
   changePrice: (vendorItemId, price) => cp('PUT', `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${vendorItemId}/prices/${price}`, { write: true }),
   acknowledge: (shipmentBoxIds) => cp('PUT', '/v2/providers/openapi/apis/api/v4/vendors/{vendorId}/ordersheets/acknowledgement', { body: { vendorId: '{vendorId}', shipmentBoxIds }, write: true }),
   uploadInvoice: (items) => cp('POST', '/v2/providers/openapi/apis/api/v4/vendors/{vendorId}/orders/invoices', { body: { vendorId: '{vendorId}', orderSheetInvoiceApplyDtos: items }, write: true }),
