@@ -50,6 +50,10 @@ export const KINDS = {
       if (!isLive()) throw new Error('Connect the Worker first (Settings & APIs)');
       const prod = product(p.productId);
       if (prod?.sellerProductId) throw new Error('This product is already registered (sellerProductId ' + prod.sellerProductId + ')');
+      // Images uploaded after the item was queued are used too (first = main image).
+      const reg = db.get('register:' + p.productId, null);
+      const imgs = (reg?.images || []).map((i) => i.url).filter(Boolean);
+      if (imgs.length) p.body.items.forEach((it) => (it.images = imgs.slice(0, 10).map((u, i) => ({ imageOrder: i, imageType: i ? 'DETAIL' : 'REPRESENTATION', vendorPath: u }))));
       const r = await coupang.createProduct(p.body);
       if (r.code && r.code !== 'SUCCESS' && r.code !== 200) throw new Error('Coupang: ' + (r.message || r.code));
       const spid = String(r.data ?? '');

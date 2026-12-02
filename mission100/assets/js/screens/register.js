@@ -1,9 +1,9 @@
 // Coupang Register: draft product + 도매꾹 page → Coupang "create product" request → approval queue.
 import { products, product, db, rules, propose, audit, isLive, saveProduct } from '../state.js';
 import { card, table, won, badge, icon, field, inp, sel, toast, busy, $, $$, esc, download } from '../ui.js';
-import { coupang } from '../api.js';
+import { coupang, uploadProductImage } from '../api.js';
 import { productPicker, needProducts } from '../widgets.js';
-import { loadSupplier, trimMeta, buildPayload, shippingTemplate, fillDefaults, defaultItems, validate, form } from '../coupang-product.js';
+import { loadSupplier, trimMeta, buildPayload, shippingTemplate, fillDefaults, defaultItems, validate, form, writeImagePrompts } from '../coupang-product.js';
 
 let pid = null;
 const KEY = (id) => 'register:' + id;
@@ -50,7 +50,7 @@ export default {
         <div class="row">${field('Brand', inp('br', st.brand, 'placeholder="empty = no brand"'))}${field('Ships within (days)', inp('sd', st.shipDays, 'type="number" min="1" max="7" style="width:90px"'), s.sendDays != null ? `supplier average ${s.sendDays} day(s)` : '')}</div>
         ${field('Search tags (comma separated, up to 20)', inp('tg', (st.tags.length ? st.tags : [...(p.keywords || []), ...s.keywords].slice(0, 10)).join(', ')))}
         <label class="row"><input type="checkbox" id="ui" ${st.useImages ? 'checked' : ''} ${s.imageLicense ? '' : 'disabled'}> Use the supplier’s detail images (${s.descImages.length})${s.imageLicense ? '' : ' — not allowed by this supplier'}</label>
-        <p class="note">Detail text comes from <a href="#/listing">Listing Builder</a>${db.get('listing:' + p.id, {}).page ? ' ' + badge('written', 'green') : ' ' + badge('not written', 'orange')}. Main image: the supplier’s main photo.</p>
+        <p class="note">Detail text comes from <a href="#/listing">Listing Builder</a>${db.get('listing:' + p.id, {}).page ? ' ' + badge('written', 'green') : ' ' + badge('not written', 'orange')}. Images: see the <b>Images</b> card below.</p>
         <b class="mt">Options to sell</b>
         ${table([
           { label: '', fmt: (it, i) => `<input type="checkbox" data-use="${i}" ${it.use ? 'checked' : ''}>` },
@@ -68,6 +68,19 @@ export default {
         ${m.attrs.filter((a) => a.required && a.name !== st.optAttr).map((a) => field(`${esc(a.name)} *${a.unit ? ` (${esc(a.unit)})` : ''}`, `<input class="in" data-attr="${esc(a.name)}" value="${esc(st.attrs?.[a.name] ?? '')}">`)).join('') || '<p class="note">None</p>'}
       </div>`)}
     </div>` : ''}
+    ${s ? card('Images', (st.images || []).length ? `${st.images.length} uploaded · the first is the main image (대표이미지)` : 'No final image yet: the supplier’s main photo will be used', `<div class="grid g2" style="margin:0">
+      <div class="stack">
+        <div class="row" style="align-items:flex-start;flex-wrap:nowrap">${s.thumb ? `<a href="${esc(s.thumb)}" target="_blank" rel="noopener" title="Open, then save it to attach as the reference"><img src="${esc(s.thumb)}" style="width:84px;height:84px;object-fit:cover;border-radius:10px"></a>` : ''}
+          <p class="note" style="margin:0"><b>How:</b> 1) Write prompts. 2) Save the supplier photo (click it) and attach it as the reference in ChatGPT, Gemini or another image tool, then paste a prompt. 3) Check that the product looks exactly like the real one. 4) Upload the final images here (JPEG/PNG, at least 500×500; the first one is the main image).</p></div>
+        <button class="btn ghost" id="wip">${icon('bot', 12)} ${(st.imagePrompts || []).length ? 'Rewrite' : 'Write'} image prompts</button>
+        ${(st.imagePrompts || []).map((x, i) => `<div class="callout"><div class="row between"><b>${esc({ main: 'Main image (대표이미지)', lifestyle: 'Lifestyle', detail: 'Detail close-up', size: 'Size / scale' }[x.use] || x.use)}</b><button class="btn sm ghost" data-copy="${i}">${icon('copy', 11)} Copy</button></div>
+          <p style="margin:6px 0;font-size:12.5px;user-select:all">${esc(x.prompt)}</p>${x.ko ? `<p class="note" style="margin:0">${esc(x.ko)}</p>` : ''}</div>`).join('')}
+      </div>
+      <div class="stack">
+        <label class="btn" style="align-self:flex-start">${icon('upload', 12)} Upload final images<input type="file" id="upimg" accept="image/jpeg,image/png" multiple hidden></label>
+        ${(st.images || []).length ? `<div class="imgs">${st.images.map((im, i) => `<div class="im"><img src="${esc(im.url)}" loading="lazy"><div class="row" style="padding:6px 8px;justify-content:space-between">${i === 0 ? badge('main', 'teal') : `<button class="btn sm ghost" data-main="${i}">Make main</button>`}<span class="sub">${im.w}×${im.h}</span><button class="btn sm ghost" data-drop="${i}">${icon('trash', 11)}</button></div></div>`).join('')}</div>` : '<div class="empty"><b>No images uploaded</b>Upload the images you generated. They are stored on the team Worker at a public address so Coupang can fetch them.</div>'}
+        ${p.sellerProductId ? '<p class="note">This product is already on Coupang: images uploaded here are used for new registrations only. Change live images in WING → 상품 수정.</p>' : ''}
+      </div></div>`, { cls: 'mt' }) : ''}
     ${card('5. Check and send', tpl ? `Shipping and returns copied from ${tpl.from === 'wing' ? 'your WING settings' : 'product ' + esc(tpl.from)}: ${esc(tpl.deliveryChargeType)} delivery, return fee ${won(tpl.returnCharge)}` : 'Shipping and returns are read from WING when you send', `
       <div class="checks">${checks.map((c) => `<div class="row" style="padding:3px 0">${c.ok ? badge('OK', 'green') : badge(c.block ? 'fix' : 'check', c.block ? 'red' : 'orange')} ${esc(c.text)}</div>`).join('')}</div>
       <div class="row mt"><button class="btn ghost" id="json" ${s && m ? '' : 'disabled'}>${icon('download', 12)} Preview request (JSON)</button>
@@ -124,6 +137,19 @@ export default {
     $$('[data-price],[data-use]', root).forEach((b) => b.addEventListener('change', () => { collect(); this.render(root); }));
     $$('#dn,#br,#sd,#tg,#ui,[data-iname],[data-notice],[data-attr]', root).forEach((b) => b.addEventListener('change', () => { collect(); const ok = validate(p, st).every((c) => c.ok || !c.block); if ($('#send')) $('#send').disabled = !ok || !!p.sellerProductId; }));
 
+    if ($('#wip')) $('#wip').onclick = (e) => busy(e.currentTarget, async () => { collect(); st.imagePrompts = await writeImagePrompts(p, st); save(); audit('draft', 'Image prompts for ' + p.name); this.render(root); });
+    $$('[data-copy]', root).forEach((b) => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(st.imagePrompts[+b.dataset.copy].prompt); toast('Prompt copied', 'ok'); } catch { toast('Select the text and copy it by hand', 'err'); } }));
+    if ($('#upimg')) $('#upimg').onchange = async (e) => {
+      const files = [...e.target.files]; if (!files.length) return;
+      collect(); st.images ||= [];
+      for (const f of files) {
+        try { toast('Uploading ' + f.name + '…'); st.images.push(await uploadProductImage(f)); save(); } catch (er) { toast(er.message, 'err'); }
+      }
+      const main = st.images[0]; if (main && Math.abs(main.w / main.h - 1) > 0.05) toast('The main image is not square: Coupang recommends 1:1 (e.g. 1000×1000)', 'err');
+      audit('draft', `Uploaded ${files.length} image(s) for ${p.name}`); this.render(root);
+    };
+    $$('[data-main]', root).forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.main; st.images.unshift(...st.images.splice(i, 1)); save(); this.render(root); }));
+    $$('[data-drop]', root).forEach((b) => b.addEventListener('click', () => { st.images.splice(+b.dataset.drop, 1); save(); this.render(root); }));
     $('#json').onclick = (e) => busy(e.currentTarget, async () => {
       collect();
       download(`coupang-${p.id}.json`, JSON.stringify(buildPayload(form(p, st), st.sup, await shippingTemplate()), null, 2));

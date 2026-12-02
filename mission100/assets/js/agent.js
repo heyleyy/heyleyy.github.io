@@ -7,7 +7,7 @@ import { claude, supplierSearch, normalizeSupplierItems, naverKeywords, naverSho
 import { today, addDays } from './ui.js';
 import { autoRun } from './actions.js';
 import { saveProduct } from './state.js';
-import { loadSupplier, defaultItems, prepareRegistration, buildPayload, form, shippingTemplate } from './coupang-product.js';
+import { loadSupplier, defaultItems, prepareRegistration, buildPayload, form, shippingTemplate, writeImagePrompts } from './coupang-product.js';
 import { search as discoverSearch } from './screens/discovery.js';
 
 const r0 = (x) => Math.round(x);
@@ -27,6 +27,7 @@ export const TOOLS = [
     productId: { type: 'string' }, displayName: { type: 'string', description: 'Coupang 노출상품명, ≤ 50 chars: 핵심키워드 + 특징 + 규격/수량' },
     headline: { type: 'string' }, problem: { type: 'string' }, agitate: { type: 'string' }, solution: { type: 'string' }, bullets: { type: 'array', items: { type: 'string' } },
     specs: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, value: { type: 'string' } }, required: ['name', 'value'] } }, tags: { type: 'array', items: { type: 'string' }, description: 'up to 20 search tags' } }, required: ['productId', 'displayName', 'headline', 'bullets'] } },
+  { name: 'write_image_prompts', description: 'Write 4 image-generation prompts (main white-background 1:1, lifestyle, detail, size) for a product and show them in Coupang Register → Images, where the user copies them into an image tool and uploads the final images. Call after save_listing.', input_schema: { type: 'object', properties: { productId: { type: 'string' } }, required: ['productId'] } },
   { name: 'prepare_coupang_registration', description: 'Fill the Coupang registration for a draft product (category, 상품고시정보, required attributes, option prices, shipping copied from an approved product) and run the checklist. If the checklist passes and queue is true, puts a "Register on Coupang" item in the approval queue. If something blocks, returns what to fill: call again with attributes/notices. Category: leave empty for Coupang\'s guess, or pass categoryCode (our existing products use the codes shown by list_products).', input_schema: { type: 'object', properties: {
     productId: { type: 'string' }, categoryCode: { type: 'string' }, attributes: { type: 'object', description: 'required attribute name → value, e.g. {"색상":"베이지"}' }, notices: { type: 'object', description: 'notice line → value' },
     prices: { type: 'object', description: 'option itemName → price (KRW)' }, skipOptions: { type: 'array', items: { type: 'string' } }, queue: { type: 'boolean', description: 'default true' } }, required: ['productId'] } },
@@ -112,6 +113,16 @@ export async function runTool(name, input = {}) {
       const reg = db.get('register:' + p.id, null); if (reg) db.set('register:' + p.id, { ...reg, displayName: input.displayName, tags: input.tags || reg.tags });
       return { saved: true, next: 'prepare_coupang_registration' };
     }
+    case 'write_image_prompts': {
+      const p = product(input.productId); if (!p) return { error: 'Unknown productId' };
+      if (!p.supplier?.no) return { error: 'No supplier item for this product' };
+      const key = 'register:' + p.id;
+      const st = db.get(key, { tags: [], useImages: true, shipDays: 2, brand: '' });
+      if (!st.sup) st.sup = await loadSupplier(p.supplier.no, p.supplier.market || 'dome');
+      st.displayName ||= p.title || p.name;
+      st.imagePrompts = await writeImagePrompts(p, st); db.set(key, st);
+      return { saved: st.imagePrompts.length, uses: st.imagePrompts.map((x) => x.use), where: 'Coupang Register → Images (copy buttons, supplier reference photo, upload)', uploadedImages: (st.images || []).length };
+    }
     case 'prepare_coupang_registration': {
       const p = product(input.productId); if (!p) return { error: 'Unknown productId' };
       if (p.sellerProductId) return { error: 'Already registered on Coupang (' + p.sellerProductId + ')' };
@@ -120,7 +131,7 @@ export async function runTool(name, input = {}) {
       const summary = { category: `${st.categoryCode} ${st.categoryName || ''}`.trim(), displayName: st.displayName, noticeType: st.noticeCategory, notices: st.notices, attributes: st.attrs, optionAttribute: st.optAttr || null,
         options: st.items.map((i) => ({ itemName: i.itemName, use: i.use, price: i.price, unitProfit: r0(i.price * (1 - (p.feeRate ?? R.feeRate)) - (st.sup.price + i.delta + st.sup.shipFee)) })),
         requiredAttributes: st.meta.attrs.filter((a) => a.required).map((a) => a.name), blocking: r.blocking, warnings: r.warnings,
-        images: `Included automatically: the supplier main photo${st.useImages && st.sup.imageLicense ? ` and ${st.sup.descImages.length} supplier detail images in the detail page` : ''}. Nothing to upload by hand.` };
+        images: (st.images || []).length ? `${st.images.length} uploaded image(s) will be used (first = main).` : `No final image uploaded yet: the supplier main photo will be used${st.useImages && st.sup.imageLicense ? ` and ${st.sup.descImages.length} supplier detail images in the detail page` : ''}. Suggest uploading generated images in Coupang Register → Images before approval.` };
       if (!r.ready) return { ready: false, ...summary, hint: 'Fill the blocking items and call again. The Coupang Register screen shows the same form.' };
       if (input.queue === false) return { ready: true, queued: false, ...summary };
       const body = buildPayload(form(p, st), st.sup, await shippingTemplate());
@@ -171,7 +182,7 @@ How you work
 - Every change goes through propose_action. You cannot change Coupang, ads, prices or social accounts yourself; a person approves each item.
 - Hard rules: profit per order ≥ ₩${R.minProfit}; price change ≤ ₩${R.maxPriceStep} and at most every ${R.minDaysBetweenPriceChanges} days; only one main change per product per week; weekly ad cap ₩${R.weeklyAdCap}.
 - You can run the whole launch pipeline inside this platform, one product at a time:
-  1) discover_products (or search_suppliers) → 2) get_supplier_item for facts → 3) add_product_draft → 4) save_listing with the display name and a PAS detail page you write in Korean from those facts only → 5) prepare_coupang_registration (fills category, notices, attributes, prices and queues "Register on Coupang" for approval).
+  1) discover_products (or search_suppliers) → 2) get_supplier_item for facts → 3) add_product_draft → 4) save_listing with the display name and a PAS detail page you write in Korean from those facts only → 5) write_image_prompts, then tell the user to generate the images with the supplier photo as reference and upload them in Coupang Register → Images (uploads can happen any time before approval) → 6) prepare_coupang_registration (fills category, notices, attributes, prices and queues "Register on Coupang" for approval).
   If prepare_coupang_registration reports blocking items, fill what you can from the supplier facts (e.g. 색상, 사이즈) and call it again; ask the user only for facts you cannot find. Prefer the category code of our existing similar products when Coupang's guess looks wrong.
 - Work only with this platform's tools. Do not tell the user to do work elsewhere except steps that have no API (Coupang Ads console, coupons, images); then say exactly what to click. Competitor prices: Naver Shopping API is closed, so ask the user for the cheapest identical Coupang listing if a price decision needs it.
 - Each experiment follows Hypothesis → Action → Before → After → Effect → Learning. Save real lessons with save_learning.

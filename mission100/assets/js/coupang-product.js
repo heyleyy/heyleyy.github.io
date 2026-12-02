@@ -1,7 +1,7 @@
 // Turns a draft product + its 도매꾹 page into a Coupang "create seller product" request.
 // Nothing here writes to Coupang: the request goes to the approval queue (actions.js → product_create).
-import { coupang, supplierItem } from './api.js';
-import { db, rules, isLive } from './state.js';
+import { coupang, supplierItem, claudeJSON } from './api.js';
+import { db, rules, isLive, settings } from './state.js';
 import { to900 } from './calc.js';
 import { esc } from './ui.js';
 
@@ -161,7 +161,7 @@ export function form(p, st) {
   const s = st.sup, used = st.items.filter((i) => i.use);
   return {
     categoryCode: st.categoryCode, name: (st.displayName || p.name).slice(0, 100), displayName: st.displayName || p.title || p.name, brand: st.brand, shipDays: st.shipDays,
-    tags: st.tags?.length ? st.tags : [...(p.keywords || []), ...s.keywords].slice(0, 10), images: [s.thumb].filter(Boolean), noticeCategory: st.noticeCategory, notices: st.notices || {},
+    tags: st.tags?.length ? st.tags : [...(p.keywords || []), ...s.keywords].slice(0, 10), images: registrationImages(st), noticeCategory: st.noticeCategory, notices: st.notices || {},
     html: detailHtml(db.get('listing:' + p.id, {}).page, s, st.useImages), sku: `${s.market}-${s.no}`,
     items: used.map((it) => ({ itemName: it.itemName, price: it.price, stock: it.stock, attrs: { ...(st.attrs || {}), ...(st.optAttr ? { [st.optAttr]: it.itemName } : {}) } })),
   };
@@ -179,7 +179,8 @@ export function validate(p, st) {
     c(s.status === '판매중', `Supplier status: ${s.status || 'unknown'}`),
     c(s.moq <= 1, s.moq > 1 ? `Supplier sells in units of ${s.moq}` : 'Sold one at a time'),
     c(s.stock >= R.minStock, `Supplier stock ${s.stock} (minimum ${R.minStock})`, false),
-    c(s.thumb, 'Main image found'),
+    c((st.images || []).length || s.thumb, (st.images || []).length ? `${st.images.length} uploaded image(s); main ${st.images[0].w}×${st.images[0].h}` : 'Main image: the supplier photo (upload your own in Images for a better thumbnail)'),
+    c(!(st.images || []).length || Math.abs(st.images[0].w / st.images[0].h - 1) <= 0.05, 'Main image is square (1:1)', false),
     c(s.imageLicense || !st.useImages, s.imageLicense ? 'Supplier allows reusing its images' : 'Supplier does not allow image reuse: untick “Use the supplier’s detail images” and use your own main photo in WING'),
     c(m, m ? `Category ${st.categoryCode} requirements loaded` : 'Load the category requirements (step 2)'),
   ];
@@ -227,4 +228,29 @@ export async function prepareRegistration(p, opts = {}) {
   db.set(key, st);
   const checks = validate(p, st);
   return { ready: checks.every((c) => c.ok || !c.block), blocking: checks.filter((c) => !c.ok && c.block).map((c) => c.text), warnings: checks.filter((c) => !c.ok && !c.block).map((c) => c.text), state: st };
+}
+
+/** Uploaded final images (first = main) or, if none, the supplier main photo. */
+export function registrationImages(st) {
+  const up = (st.images || []).map((i) => i.url).filter(Boolean);
+  return (up.length ? up : [st.sup?.thumb]).filter(Boolean).slice(0, 10);
+}
+
+/** Image-generation prompts to paste into ChatGPT / Gemini / Midjourney together with the supplier photo. */
+export async function writeImagePrompts(p, st) {
+  const s = st.sup;
+  const out = await claudeJSON({ model: settings().models.skill, max_tokens: 3000,
+    prompt: `Write image-generation prompts in English for a Coupang product listing.
+Product: ${st.displayName || p.title || p.name}
+Supplier title: ${s.title}
+Facts: size ${s.size || 'see options'}, options ${s.options.map((o) => o.name).join(' / ') || 'none'}, origin ${s.country || '?'}.
+The user will attach the supplier's real product photo as a reference image, so every prompt must say to keep the product exactly as in the reference (shape, colour, material, proportions, details) and never add features the product does not have.
+Make 4 prompts:
+1) main: Coupang main image — pure white background (#FFFFFF), product only, centred, filling about 85% of a 1:1 square, soft studio light, sharp focus, no text, no logos, no watermark, no props, no people.
+2) lifestyle: the product in use in a realistic Korean home (bright, natural light), 1:1, no text.
+3) detail: close-up of the material, frame and key features, 1:1, no text.
+4) size: the product on a plain background with neutral objects that show scale (no text; we add dimensions ourselves), 1:1.
+Each prompt is one paragraph a person can paste as-is. Add a short Korean note (ko) on what to check before using the result.`,
+    schema: { type: 'object', properties: { prompts: { type: 'array', items: { type: 'object', properties: { use: { type: 'string', enum: ['main', 'lifestyle', 'detail', 'size'] }, prompt: { type: 'string' }, ko: { type: 'string' } }, required: ['use', 'prompt', 'ko'] } } }, required: ['prompts'] } });
+  return out.prompts.slice(0, 6);
 }

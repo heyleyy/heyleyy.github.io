@@ -58,6 +58,25 @@ function parseJSON(t) {
   try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; }
 }
 
+// ---------- product images (hosted on the Worker so Coupang can fetch them) ----------
+/**
+ * Checks and uploads a final product image. Coupang needs at least 500×500; we shrink to ≤ 1500 px
+ * and save as JPEG on a white background (transparent PNGs would turn black otherwise).
+ * Returns { url, w, h, name, bytes }.
+ */
+export async function uploadProductImage(file) {
+  const bmp = await createImageBitmap(file);
+  if (bmp.width < 500 || bmp.height < 500) throw new ApiError(`${file.name}: ${bmp.width}×${bmp.height} is too small (Coupang needs at least 500×500)`);
+  const k = Math.min(1, 1500 / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+  const j = await call('/image', { method: 'POST', body: { mime: 'image/jpeg', data: b64, name: file.name } });
+  return { url: j.url, w, h, name: file.name, bytes: j.bytes };
+}
+
 // ---------- Gemini images ----------
 export const geminiImage = ({ prompt, images = [], model }) => call('/gemini/image', { method: 'POST', body: { prompt, images, model } });
 
