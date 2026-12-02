@@ -6,7 +6,7 @@ const NS = 'm100:';
 const listeners = new Set();
 
 export const DEFAULT_SETTINGS = {
-  workerUrl: '', teamToken: '', team: 'Team 2', member: '',
+  workerUrl: 'https://mission100-proxy.mission100-proxy.workers.dev', teamToken: '', team: 'Team 2', member: '',
   coupangUrl: 'http://localhost:8787',
   models: { orchestrator: 'claude-sonnet-5-5', weekly: 'claude-opus-5-5', skill: 'claude-sonnet-5-5', check: 'claude-haiku-5-5' },
   autonomy: { read: true, draft: true, pauseLoser: true, priceChange: false, coupon: false, publish: false, orderAck: false },
@@ -28,7 +28,7 @@ export const db = {
 export const onChange = (f) => { listeners.add(f); return () => listeners.delete(f); };
 export const uid = (p = 'id') => p + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
-export const settings = () => { const s = db.get('settings', DEFAULT_SETTINGS); return { ...DEFAULT_SETTINGS, ...s, models: { ...DEFAULT_SETTINGS.models, ...s.models }, autonomy: { ...DEFAULT_SETTINGS.autonomy, ...s.autonomy } }; };
+export const settings = () => { const s = db.get('settings', DEFAULT_SETTINGS); return { ...DEFAULT_SETTINGS, ...s, workerUrl: s.workerUrl || DEFAULT_SETTINGS.workerUrl, models: { ...DEFAULT_SETTINGS.models, ...s.models }, autonomy: { ...DEFAULT_SETTINGS.autonomy, ...s.autonomy } }; };
 export const rules = () => ({ ...DEFAULT_RULES, ...db.get('rules', {}) });
 export const isLive = () => !!(settings().workerUrl && settings().teamToken);
 
