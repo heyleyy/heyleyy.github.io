@@ -81,19 +81,18 @@ export async function search(kws, st) {
   const price = {};
   for (const kw of kws) { try { const ps = ((await naverShop(kw)).items || []).map((i) => +i.lprice).filter(Boolean).sort((a, b) => a - b); price[kw] = ps[Math.floor(ps.length * 0.4)] || null; } catch (e) { break; } } // live: no market price, so the price is set from cost and the minimum margin
 
-  const risk = /(나이키|아디다스|디즈니|산리오|포켓몬|정품|명품|전기|충전|배터리|유아|아기|식품|건강|의료|화장품)/;
+  const risk = /(나이키|아디다스|디즈니|산리오|포켓몬|정품|명품)/; // brand/trademark risk only (team decision: KC is not a filter)
   return items.map((it) => {
     const ki = kinfo[it.keyword.replace(/\s/g, '')] || {};
-    const cost = it.supply + it.shipping;
+    const cost = it.supply * Math.max(1, it.moq || 1) + it.shipping; // MOQ > 1: priced and sold as one set of moq pieces
     const market = price[it.keyword];
     const sp = to900(market && market > cost * 1.3 ? market * 0.98 : (cost / (1 - R.feeRate)) / (1 - st.minMargin), !market);
     const unit = sp * (1 - R.feeRate) - cost, mg = sp ? unit / sp : 0;
     let fail = '';
     if (mg < st.minMargin) fail = `margin ${pct(mg, 0)}`;
-    else if (it.moq > 1) fail = `sold in units of ${it.moq}`;
     else if (it.stock < R.minStock) fail = `stock ${it.stock}`;
     else if (it.ship > 2) fail = `ships in ${it.ship} days`;
-    else if (risk.test(it.title)) fail = 'KC / brand risk';
+    else if (risk.test(it.title)) fail = 'brand risk';
     // Without Naver, demand and competition are the same for every item (neutral), so the ranking comes from margin and shipping speed.
     const score = productScore({ demand: hasDemand ? demandScore(ki.volume) : 0.5, margin: Math.min(1, mg / 0.4), competition: hasDemand ? compLevel(ki.comp) : 0.5, trend: trend[it.keyword] ?? 0.5, fulfil: it.ship <= 1 ? 1 : 0.6 });
     return { ...it, price: sp, margin: mg, unit, volume: ki.volume || 0, comp: ki.comp || '', trend: trend[it.keyword] ?? null, marketPrice: market, score, pass: !fail, fail };

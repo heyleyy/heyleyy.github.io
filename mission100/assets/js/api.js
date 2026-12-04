@@ -64,10 +64,11 @@ function parseJSON(t) {
  * and save as JPEG on a white background (transparent PNGs would turn black otherwise).
  * Returns { url, w, h, name, bytes }.
  */
-export async function uploadProductImage(file) {
+export async function uploadProductImage(file, { detail = false } = {}) {
   const bmp = await createImageBitmap(file);
-  if (bmp.width < 500 || bmp.height < 500) throw new ApiError(`${file.name}: ${bmp.width}×${bmp.height} is too small (Coupang needs at least 500×500)`);
-  const k = Math.min(1, 1500 / Math.max(bmp.width, bmp.height));
+  // Detail-page images are long strips: keep the width (≤ 1000 px) instead of the long side.
+  if (!detail && (bmp.width < 500 || bmp.height < 500)) throw new ApiError(`${file.name}: ${bmp.width}×${bmp.height} is too small (Coupang needs at least 500×500)`);
+  const k = detail ? Math.min(1, 1000 / bmp.width) : Math.min(1, 1500 / Math.max(bmp.width, bmp.height));
   const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);

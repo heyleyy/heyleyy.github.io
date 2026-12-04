@@ -100,12 +100,11 @@ export async function runTool(name, input = {}) {
       if (existing) return { productId: existing.id, note: 'Already in Products & Costs', status: existing.status };
       const s = await loadSupplier(no, market);
       if (s.denyMarket) return { error: 'Supplier forbids open-market resale: pick another item' };
-      if (s.moq > 1) return { error: `Sold in units of ${s.moq}: not suitable for dropshipping` };
       const tmp = { price: 0, feeRate: R.feeRate };
       const price = defaultItems(tmp, { ...s, options: [] })[0].price;
       const p = saveProduct({ name: s.title.slice(0, 60), price, supply: s.price, shipping: s.shipFee, stock: s.stock, status: 'draft', keywords: input.keyword ? [input.keyword.replace(/\s/g, '')] : s.keywords.slice(0, 3), supplier: { market, no, url: `https://domeggook.com/${no}` } });
       audit('product', 'Agent added draft: ' + p.name);
-      return { productId: p.id, name: p.name, price, supply: s.price, shipping: s.shipFee, unitProfit: r0(unitProfit(p)), options: s.options.length };
+      return { productId: p.id, name: p.name, price, supply: s.price, shipping: s.shipFee, unitProfit: r0(unitProfit(p)), options: s.options.length, ...(s.moq > 1 ? { soldAsSetOf: s.moq } : {}) };
     }
     case 'save_listing': {
       const p = product(input.productId); if (!p) return { error: 'Unknown productId' };

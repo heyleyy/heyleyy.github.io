@@ -55,10 +55,11 @@ export default {
         ${table([
           { label: '', fmt: (it, i) => `<input type="checkbox" data-use="${i}" ${it.use ? 'checked' : ''}>` },
           { label: 'Option (itemName)', fmt: (it, i) => `<input class="in" data-iname="${i}" value="${esc(it.itemName)}">` },
-          { label: 'Cost', align: 'r', fmt: (it) => won(s.price + it.delta + s.shipFee) },
+          { label: 'Cost', align: 'r', fmt: (it) => won(it.cost ?? (s.price + it.delta) * (it.units || 1) + s.shipFee) },
           { label: 'Price ₩', align: 'r', fmt: (it, i) => `<input class="in" data-price="${i}" type="number" step="100" value="${it.price}" style="width:100px">` },
-          { label: 'Profit', align: 'r', fmt: (it) => { const u = it.price * (1 - fee) - (s.price + it.delta + s.shipFee); return `<b class="${u >= R.minProfit ? 'up' : 'down'}">${won(u)}</b>`; } },
-          { label: 'Stock', align: 'r', k: 'stock' }], items)}
+          { label: 'Profit', align: 'r', fmt: (it) => { const u = it.price * (1 - fee) - (it.cost ?? (s.price + it.delta) * (it.units || 1) + s.shipFee); return `<b class="${u >= R.minProfit ? 'up' : 'down'}">${won(u)}</b>`; } },
+          { label: 'Stock', align: 'r', k: 'stock' },
+          ...((st.images || []).length > 1 ? [{ label: 'Option image', fmt: (it, i) => `<select class="in" data-oimg="${i}"><option value="">main image</option>${st.images.map((im, j) => `<option value="${esc(im.url)}" ${st.itemImages?.[it.itemName] === im.url ? 'selected' : ''}>image ${j + 1}</option>`).join('')}</select>` }] : [])], items)}
       </div>`)}
       ${card('4. Required information', 'Pre-filled from the supplier page; check every line', `<div class="stack">
         ${field('Notice type (상품고시정보)', sel('nc', m.notices.map((n) => n.name), st.noticeCategory))}
@@ -79,6 +80,10 @@ export default {
       <div class="stack">
         <label class="btn" style="align-self:flex-start">${icon('upload', 12)} Upload final images<input type="file" id="upimg" accept="image/jpeg,image/png" multiple hidden></label>
         ${(st.images || []).length ? `<div class="imgs">${st.images.map((im, i) => `<div class="im"><img src="${esc(im.url)}" loading="lazy"><div class="row" style="padding:6px 8px;justify-content:space-between">${i === 0 ? badge('main', 'teal') : `<button class="btn sm ghost" data-main="${i}">Make main</button>`}<span class="sub">${im.w}×${im.h}</span><button class="btn sm ghost" data-drop="${i}">${icon('trash', 11)}</button></div></div>`).join('')}</div>` : '<div class="empty"><b>No images uploaded</b>Upload the images you generated. They are stored on the team Worker at a public address so Coupang can fetch them.</div>'}
+        <b class="mt">Detail page images (상세페이지)</b>
+        <p class="note" style="margin:0">Long images shown top to bottom as the detail page. When set, they replace the supplier’s detail images and the Listing Builder text.</p>
+        <label class="btn ghost" style="align-self:flex-start">${icon('upload', 12)} Upload detail images<input type="file" id="updet" accept="image/jpeg,image/png" multiple hidden></label>
+        ${(st.detailImages || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${st.detailImages.map((u, i) => `<div style="position:relative"><img src="${esc(u)}" style="width:70px;height:110px;object-fit:cover;object-position:top;border-radius:8px"><button class="btn sm ghost" data-ddrop="${i}" style="position:absolute;top:2px;right:2px">${icon('trash', 10)}</button></div>`).join('')}</div>` : ''}
         ${p.sellerProductId ? '<p class="note">This product is already on Coupang: images uploaded here are used for new registrations only. Change live images in WING → 상품 수정.</p>' : ''}
       </div></div>`, { cls: 'mt' }) : ''}
     ${card('5. Check and send', tpl ? `Shipping and returns copied from ${tpl.from === 'wing' ? 'your WING settings' : 'product ' + esc(tpl.from)}: ${esc(tpl.deliveryChargeType)} delivery, return fee ${won(tpl.returnCharge)}` : 'Shipping and returns are read from WING when you send', `
@@ -95,6 +100,7 @@ export default {
         $$('[data-use]', root).forEach((b) => (items[+b.dataset.use].use = b.checked));
         $$('[data-iname]', root).forEach((b) => (items[+b.dataset.iname].itemName = b.value.trim()));
         $$('[data-price]', root).forEach((b) => (items[+b.dataset.price].price = +b.value || 0));
+        $$('[data-oimg]', root).forEach((b) => { st.itemImages ||= {}; const n = items[+b.dataset.oimg].itemName; if (b.value) st.itemImages[n] = b.value; else delete st.itemImages[n]; });
         st.notices = Object.fromEntries($$('[data-notice]', root).map((b) => [b.dataset.notice, b.value.trim()]));
         st.attrs = { ...(st.attrs || {}), ...Object.fromEntries($$('[data-attr]', root).map((b) => [b.dataset.attr, b.value.trim()])) };
         if ($('#oa')) st.optAttr = $('#oa').value;
@@ -148,6 +154,14 @@ export default {
       const main = st.images[0]; if (main && Math.abs(main.w / main.h - 1) > 0.05) toast('The main image is not square: Coupang recommends 1:1 (e.g. 1000×1000)', 'err');
       audit('draft', `Uploaded ${files.length} image(s) for ${p.name}`); this.render(root);
     };
+    if ($('#updet')) $('#updet').onchange = async (e) => {
+      const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); if (!files.length) return;
+      collect(); st.detailImages ||= [];
+      for (const f of files) { try { toast('Uploading ' + f.name + '…'); st.detailImages.push((await uploadProductImage(f, { detail: true })).url); save(); } catch (er) { toast(er.message, 'err'); } }
+      audit('draft', `Uploaded ${files.length} detail image(s) for ${p.name}`); this.render(root);
+    };
+    $$('[data-ddrop]', root).forEach((b) => b.addEventListener('click', () => { st.detailImages.splice(+b.dataset.ddrop, 1); save(); this.render(root); }));
+    $$('[data-oimg]', root).forEach((b) => b.addEventListener('change', () => collect()));
     $$('[data-main]', root).forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.main; st.images.unshift(...st.images.splice(i, 1)); save(); this.render(root); }));
     $$('[data-drop]', root).forEach((b) => b.addEventListener('click', () => { st.images.splice(+b.dataset.drop, 1); save(); this.render(root); }));
     $('#json').onclick = (e) => busy(e.currentTarget, async () => {

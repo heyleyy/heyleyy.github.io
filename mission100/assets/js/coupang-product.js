@@ -53,7 +53,7 @@ export async function loadSupplier(no, market = 'dome') {
   const descHtml = String(d.desc?.contents?.item || '');
   return {
     no: String(no), market, title: d.basis?.title || '', status: d.basis?.status || '', tax: d.basis?.tax || '과세상품',
-    price: Number(market === 'supply' ? d.price?.supply : d.price?.dome) || 0, stock: Number(d.qty?.inventory) || 0, moq: Number(d.qty?.domeMoq || 1) || 1,
+    price: Number(market === 'supply' ? d.price?.supply : d.price?.dome) || 0, stock: Number(d.qty?.inventory) || 0, moq: Number(market === 'supply' ? d.qty?.supplyUnit || 1 : d.qty?.domeMoq || 1) || 1, // 도매매 (supply) sells one at a time; domeMoq is the 도매꾹 wholesale minimum
     shipFee: Number(d.deli?.[market]?.fee ?? d.deli?.dome?.fee ?? 3000) || 0, sendDays: Number(d.deli?.sendAvg) || null,
     thumb: d.thumb?.original || d.thumb?.large || '', descImages: [...descHtml.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]).slice(0, 30),
     imageLicense: d.desc?.license?.usable === 'true', denyMarket: d.etc?.denyMarket === 'true',
@@ -103,6 +103,9 @@ export function detailHtml(page, s, useImages) {
   return `<div style="text-align:center">${text}${imgs}</div>`;
 }
 
+/** Detail page made of our own uploaded images (top to bottom). */
+export const ownDetailHtml = (urls) => `<div style="text-align:center">${urls.map((u) => `<img src="${esc(u)}" style="max-width:100%;display:block;margin:0 auto">`).join('')}</div>`;
+
 const taxType = (t) => (/면세/.test(t) ? 'FREE' : 'TAX');
 const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19);
 
@@ -122,7 +125,7 @@ export function buildPayload(f, s, t) {
       parallelImported: 'NOT_PARALLEL_IMPORTED', overseasPurchased: 'NOT_OVERSEAS_PURCHASED', pccNeeded: false, externalVendorSku: f.sku || '', barcode: '', emptyBarcode: true,
       emptyBarcodeReason: '위탁 판매 상품으로 바코드 없음', modelNo: '', offerCondition: 'NEW',
       certifications: [{ certificationType: 'NOT_REQUIRED', certificationCode: '' }], searchTags: (f.tags || []).slice(0, 20),
-      images: f.images.map((u, i) => ({ imageOrder: i, imageType: i ? 'DETAIL' : 'REPRESENTATION', vendorPath: u })),
+      images: (it.image ? [it.image, ...f.images.filter((u) => u !== it.image)] : f.images).slice(0, 10).map((u, i) => ({ imageOrder: i, imageType: i ? 'DETAIL' : 'REPRESENTATION', vendorPath: u })),
       notices: Object.entries(f.notices).map(([k, v]) => ({ noticeCategoryName: f.noticeCategory, noticeCategoryDetailName: k, content: v })),
       attributes: Object.entries(it.attrs).filter(([, v]) => String(v).trim()).map(([k, v]) => ({ attributeTypeName: k, attributeValueName: String(v).trim() })),
       contents: [{ contentsType: 'HTML', contentDetails: [{ content: f.html, detailType: 'TEXT' }] }],
@@ -140,9 +143,12 @@ export function defaultItems(p, s) {
   const R = rules(), fee = feeOf(p);
   const floorFor = (cost) => to900((R.minProfit + cost) / (1 - fee), true);
   const base = p.price || to900(((s.price + s.shipFee) / (1 - fee)) / (1 - R.minMargin), true);
+  // The supplier sells in units of s.moq: we sell the same quantity as one set, so one Coupang order = one supplier order.
+  const n = Math.max(1, s.moq || 1), set = n > 1 ? ` ${n}개 세트` : '';
+  const setBase = n > 1 ? to900((((s.price * n) + s.shipFee) / (1 - fee)) / (1 - R.minMargin), true) : base;
   return s.options.length
-    ? s.options.map((o) => ({ use: true, itemName: o.name.replace(/^\d+\.\s*/, ''), delta: o.delta, price: Math.max(ceil100(base + o.delta / (1 - fee)), floorFor(s.price + o.delta + s.shipFee)), stock: o.stock }))
-    : [{ use: true, itemName: '1개', delta: 0, price: Math.max(base, floorFor(s.price + s.shipFee)), stock: s.stock }];
+    ? s.options.map((o) => ({ use: true, itemName: o.name.replace(/^\d+\.\s*/, '') + set, delta: o.delta, units: n, price: Math.max(ceil100(setBase + (o.delta * n) / (1 - fee)), floorFor((s.price + o.delta) * n + s.shipFee)), stock: Math.floor(o.stock / n) }))
+    : [{ use: true, itemName: n > 1 ? `${n}개 세트` : '1개', delta: 0, units: n, price: Math.max(setBase, floorFor(s.price * n + s.shipFee)), stock: Math.floor(s.stock / n) }];
 }
 
 /** Picks the notice type and pre-fills notices and required attributes (keeps values already typed). */
@@ -162,8 +168,8 @@ export function form(p, st) {
   return {
     categoryCode: st.categoryCode, name: (st.displayName || p.name).slice(0, 100), displayName: st.displayName || p.title || p.name, brand: st.brand, shipDays: st.shipDays,
     tags: st.tags?.length ? st.tags : [...(p.keywords || []), ...s.keywords].slice(0, 10), images: registrationImages(st), noticeCategory: st.noticeCategory, notices: st.notices || {},
-    html: detailHtml(db.get('listing:' + p.id, {}).page, s, st.useImages), sku: `${s.market}-${s.no}`,
-    items: used.map((it) => ({ itemName: it.itemName, price: it.price, stock: it.stock, attrs: { ...(st.attrs || {}), ...(st.optAttr ? { [st.optAttr]: it.itemName } : {}) } })),
+    html: (st.detailImages || []).length ? ownDetailHtml(st.detailImages) : detailHtml(db.get('listing:' + p.id, {}).page, s, st.useImages), sku: `${s.market}-${s.no}`,
+    items: used.map((it) => ({ itemName: it.itemName, price: it.price, stock: it.stock, image: st.itemImages?.[it.itemName] || '', attrs: { ...(st.attrs || {}), ...(it.units > 1 && st.attrs && '수량' in st.attrs ? { 수량: `${it.units}개` } : {}), ...(st.optAttr ? { [st.optAttr]: it.itemName } : {}) } })),
   };
 }
 
@@ -177,7 +183,7 @@ export function validate(p, st) {
   const out = [
     c(!s.denyMarket, s.denyMarket ? 'The supplier forbids selling on open markets' : 'Supplier allows open-market resale'),
     c(s.status === '판매중', `Supplier status: ${s.status || 'unknown'}`),
-    c(s.moq <= 1, s.moq > 1 ? `Supplier sells in units of ${s.moq}` : 'Sold one at a time'),
+    c(true, s.moq > 1 ? `Supplier sells in units of ${s.moq}: listed as ${s.moq}-piece sets (order ${s.moq} from the supplier per Coupang order)` : 'Sold one at a time'),
     c(s.stock >= R.minStock, `Supplier stock ${s.stock} (minimum ${R.minStock})`, false),
     c((st.images || []).length || s.thumb, (st.images || []).length ? `${st.images.length} uploaded image(s); main ${st.images[0].w}×${st.images[0].h}` : 'Main image: the supplier photo (upload your own in Images for a better thumbnail)'),
     c(!(st.images || []).length || Math.abs(st.images[0].w / st.images[0].h - 1) <= 0.05, 'Main image is square (1:1)', false),
@@ -188,7 +194,7 @@ export function validate(p, st) {
   const det = m.notices.find((n) => n.name === st.noticeCategory)?.details || [];
   const missN = det.filter((d) => d.required && !String(st.notices?.[d.name] || '').trim()).map((d) => d.name);
   const missA = m.attrs.filter((a) => a.required && a.name !== st.optAttr && !String(st.attrs?.[a.name] || '').trim()).map((a) => a.name);
-  const low = used.filter((i) => i.price * (1 - fee) - (s.price + i.delta + s.shipFee) < R.minProfit);
+  const low = used.filter((i) => i.price * (1 - fee) - (i.cost ?? (s.price + i.delta) * (i.units || 1) + s.shipFee) < R.minProfit);
   out.push(
     c((st.displayName || '').trim().length >= 5, 'Display name filled in'),
     c(used.length, `${used.length} option(s) selected`),
