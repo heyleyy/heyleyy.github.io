@@ -202,6 +202,8 @@ export function validate(p, st) {
     c(!low.length, low.length ? `${low.length} option(s) under the minimum profit ${'₩' + R.minProfit.toLocaleString()}` : `All options keep at least ₩${R.minProfit.toLocaleString()} profit`, false),
     c(!missN.length, missN.length ? `Fill the notice line(s): ${missN.join(', ')}` : 'All required notice lines filled'),
     c(!missA.length, missA.length ? `Fill the attribute(s): ${missA.join(', ')}` : 'All required attributes filled'),
+    // Coupang rejects option values like "상세페이지 참조" ("허용되지 않는 구매옵션 값"): use a real value such as 30x20cm or FREE.
+    ...(() => { const ref = Object.entries(st.attrs || {}).filter(([, v]) => /상세|참조|참고/.test(String(v))).map(([k]) => k); return [c(!ref.length, ref.length ? `Attribute(s) ${ref.join(', ')} say “see detail page”: Coupang rejects that, enter a real value (e.g. 30x20cm, FREE)` : 'Attribute values are real values (no “see detail page”)')]; })(),
     c(!s.options.length || st.optAttr, 'Options are mapped to a category attribute', false),
   );
   return out;
