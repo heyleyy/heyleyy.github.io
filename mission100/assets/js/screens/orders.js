@@ -66,7 +66,7 @@ export default {
           { label: 'Amount', align: 'r', fmt: (o) => won(o.price * o.qty) },
           { label: 'Status', fmt: (o) => badge(...(STATUS[o.status] || [o.status, 'gray'])) },
           { label: 'Tracking', fmt: (o) => (o.tracking ? `<span class="sub">${esc(o.courier)}</span> ${esc(o.tracking)}` : '–') },
-          { label: '', align: 'r', fmt: (o) => `<button class="btn sm ghost" data-open="${o.id}">Steps</button>` },
+          { label: '', align: 'r', fmt: (o) => `${o.status === 'new' && !o.supplierOrderNo ? `<button class="btn sm" data-dg="${o.id}">도매꾹 발주</button> ` : ''}<button class="btn sm ghost" data-open="${o.id}">Steps</button>` },
         ], rows, { hl: (o) => late.includes(o), emptyText: 'No orders here' })}
         <div class="row mt"><button class="btn ghost" id="sync">${icon('refresh', 12)} Sync from Coupang</button><button class="btn" id="ack">${icon('check', 12, 3)} Confirm selected (상품준비중)</button><button class="btn ghost" id="addm">${icon('plus', 12)} Add manually</button></div>`)}
       ${card('Order checklist', 'The four dropshipping steps for every order (course guide)', `<div class="tl">
@@ -85,6 +85,7 @@ export default {
     };
     $('#addm').onclick = () => manualOrder().then(() => this.render(root));
     $$('[data-open]', root).forEach((b) => b.addEventListener('click', () => steps(all.find((o) => o.id === b.dataset.open)).then(() => this.render(root))));
+    $$('[data-dg]', root).forEach((b) => b.addEventListener('click', () => supplierOrder(all.find((o) => o.id === b.dataset.dg)).then(() => this.render(root))));
   },
 };
 
