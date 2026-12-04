@@ -86,7 +86,7 @@ export async function search(kws, st) {
     const ki = kinfo[it.keyword.replace(/\s/g, '')] || {};
     const cost = it.supply * Math.max(1, it.moq || 1) + it.shipping; // MOQ > 1: priced and sold as one set of moq pieces
     const market = price[it.keyword];
-    const sp = to900(market && market > cost * 1.3 ? market * 0.98 : (cost / (1 - R.feeRate)) / (1 - st.minMargin), !market);
+    const sp = to900(market && market > cost * 1.3 ? market * 0.98 : cost / (1 - R.feeRate - st.minMargin), !market); // margin = profit after the fee / price, the same definition the check below uses
     const unit = sp * (1 - R.feeRate) - cost, mg = sp ? unit / sp : 0;
     let fail = '';
     if (mg < st.minMargin) fail = `margin ${pct(mg, 0)}`;
