@@ -1,7 +1,8 @@
 // The approval gate. Every change to a live platform is an "action" in the queue.
 // Only approve() — called from an Approve button — executes it.
 import { approvals, updateApproval, audit, product, saveProduct, updateOrder, saveIn, settings, isLive, db, adKeywords } from './state.js';
-import { coupang, publishInstagram, publishThreads } from './api.js';
+import { coupang, domeggook, publishInstagram, publishThreads } from './api.js';
+import { supplierDeliinfo } from './screens/orders.js';
 import { modal, esc, won, today } from './ui.js';
 
 /** kind → { label, auto: autonomy flag that allows running without a click, run(payload) → result text } */
@@ -84,6 +85,20 @@ export const KINDS = {
       await coupang.acknowledge(p.shipmentBoxIds);
       p.orderIds.forEach((id) => updateOrder(id, { steps: { ack: true } }));
       return `${p.shipmentBoxIds.length} order(s) set to 상품준비중`;
+    },
+  },
+  supplier_order: {
+    label: 'Order from supplier (paid)', auto: null,
+    async run(p) {
+      // Buyer details come from memory (Orders → Sync) and are never stored in the queue.
+      const deli = supplierDeliinfo(p.shipmentBoxId, p.shopName);
+      if (!deli) throw new Error('Buyer details are not in memory: open Orders and click Sync from Coupang, then approve again');
+      const r = await domeggook.place({ [p.no]: p.item }, deli);
+      const no = [].concat(r?.domeggook?.order || [])[0]?.orderNo;
+      if (!no) throw new Error('도매꾹 did not return an order number: ' + JSON.stringify(r).slice(0, 200));
+      p.orderIds.forEach((id) => updateOrder(id, { status: 'supplier_ordered', supplierOrderNo: String(no), steps: { supplier: true } }));
+      if (p.ack) { try { await coupang.acknowledge([Number(p.shipmentBoxId)]); p.orderIds.forEach((id) => updateOrder(id, { steps: { supplier: true, ack: true } })); } catch (e) { return `Supplier order ${no} placed; Coupang 발주확인 failed: ${e.message}`; } }
+      return `Supplier order ${no} placed (e-money)` + (p.ack ? ' and Coupang order confirmed' : '');
     },
   },
   invoice_upload: {

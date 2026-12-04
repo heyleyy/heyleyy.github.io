@@ -107,6 +107,18 @@ export const coupang = {
   uploadInvoice: (items) => cp('POST', '/v2/providers/openapi/apis/api/v4/vendors/{vendorId}/orders/invoices', { body: { vendorId: '{vendorId}', orderSheetInvoiceApplyDtos: items }, write: true }),
 };
 
+// ---------- 도매꾹 Private API (login + purchase orders, via the cloud Worker) ----------
+export const domeggook = {
+  /** Purchase orders (구매). */
+  orders: (params = {}) => call('/supplier/private', { method: 'POST', body: { mode: 'getOrderList', params: { for: 'buy', ...params } } }),
+  /** One purchase order incl. courier and tracking number (delivery.companyName / delivery.code). */
+  order: (no) => call('/supplier/private', { method: 'POST', body: { mode: 'getOrderView', params: { for: 'buy', no } } }),
+  /** Places a paid order with e-money. Only called from the approval queue. item: { [itemNo]: 'market||P||code|qty||memo||request' } */
+  place: (item, deliinfo) => call('/supplier/private', { method: 'POST', body: { mode: 'setOrder', confirm: true, params: { item, deliinfo, receipt: '0', notify: 'false' } } }),
+};
+/** 도매꾹 courier name → Coupang deliveryCompanyCode. */
+export const courierCode = (name = '') => (/CJ|대한통운/.test(name) ? 'CJGLS' : /한진/.test(name) ? 'HANJIN' : /롯데|현대/.test(name) ? 'HYUNDAI' : /우체국|우편/.test(name) ? 'EPOST' : /로젠/.test(name) ? 'LOGEN' : /경동/.test(name) ? 'KDEXP' : /CU|편의점/.test(name) ? 'CUPARCEL' : '');
+
 // ---------- Naver ----------
 /** True when the Worker answers that Naver Search Ad keys are not set (we run without Naver by default). */
 export const naverMissing = (e) => e?.status === 503 || /Not configured/.test(e?.message || '');

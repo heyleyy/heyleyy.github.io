@@ -3,7 +3,7 @@ import { approvals, product, products } from './state.js';
 import { approve, reject, KINDS } from './actions.js';
 import { esc, won, badge, icon, toast, empty, $$, ago, sel } from './ui.js';
 
-const color = { price_change: 'teal', coupon: 'orange', keyword_change: 'blue', title_change: 'dark', instagram_post: 'orange', threads_post: 'dark', order_ack: 'green', invoice_upload: 'green', strategy: 'blue', product_create: 'teal', note: 'gray' };
+const color = { price_change: 'teal', coupon: 'orange', keyword_change: 'blue', title_change: 'dark', instagram_post: 'orange', threads_post: 'dark', order_ack: 'green', invoice_upload: 'green', supplier_order: 'orange', strategy: 'blue', product_create: 'teal', note: 'gray' };
 
 /** HTML for approval cards. Call wireApprovals(root, onDone) after inserting. */
 export function approvalCards(list = approvals().filter((a) => a.status === 'pending'), { limit = 50 } = {}) {

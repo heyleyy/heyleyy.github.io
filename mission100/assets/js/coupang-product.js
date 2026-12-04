@@ -47,8 +47,9 @@ export async function loadSupplier(no, market = 'dome') {
     const so = typeof d.selectOpt === 'string' ? JSON.parse(d.selectOpt) : d.selectOpt;
     optionName = so?.set?.[0]?.name || '';
     const k = market === 'supply' ? 'sup' : 'dom';
-    options = Object.values(so?.data || {}).filter((o) => o.hid !== '1' && o[k] !== '0')
-      .map((o) => ({ name: String(o.name), delta: Number(market === 'supply' ? o.supPrice : o.domPrice) || 0, stock: Number(o.qty) || 0 }));
+    // code = the selectOpt data key ("00", "01" …): the 주문옵션코드 that 도매꾹 setOrder expects.
+    options = Object.entries(so?.data || {}).filter(([, o]) => o.hid !== '1' && o[k] !== '0')
+      .map(([code, o]) => ({ code, name: String(o.name), delta: Number(market === 'supply' ? o.supPrice : o.domPrice) || 0, stock: Number(o.qty) || 0 }));
   } catch { /* item without options */ }
   const descHtml = String(d.desc?.contents?.item || '');
   return {
