@@ -26,13 +26,13 @@ export async function syncOrders() {
     for (const o of j.data || []) {
       if (o.receiver) receivers.set(String(o.shipmentBoxId), { ...o.receiver, memo: o.parcelPrintMessage || '' });
       for (const it of o.orderItems || []) {
-        const prod = ps.find((p) => String(p.vendorItemId) === String(it.vendorItemId));
+        const prod = ps.find((p) => String(p.vendorItemId) === String(it.vendorItemId) || (p.items || []).some((x) => String(x.vendorItemId) === String(it.vendorItemId)));
         const prev = orders().find((x) => x.id === `${o.orderId}-${it.vendorItemId}`);
         let st = { ACCEPT: 'new', INSTRUCT: 'new', DEPARTURE: 'shipped', DELIVERING: 'shipped', FINAL_DELIVERY: 'delivered' }[status];
         if (st === 'new' && prev?.status === 'supplier_ordered') st = 'supplier_ordered';
         list.push({ id: `${o.orderId}-${it.vendorItemId}`, orderId: String(o.orderId), shipmentBoxId: String(o.shipmentBoxId), vendorItemId: String(it.vendorItemId), productId: prod?.id || '', name: it.vendorItemName || it.sellerProductName,
           qty: it.shippingCount || 1, price: it.salesPrice || it.orderPrice / (it.shippingCount || 1), orderedAt: o.orderedAt, shipBy: (it.estimatedShippingDate || addDays(String(o.orderedAt).slice(0, 10), 2)).slice(0, 10), status: st,
-          tracking: o.invoiceNumber || prev?.tracking || '', courier: prev?.courier || 'CJGLS', coupangStatus: status, steps: { ack: status !== 'ACCEPT', uploaded: !!o.invoiceNumber } });
+          tracking: o.invoiceNumber || prev?.tracking || '', courier: prev?.courier || 'CJGLS', coupangStatus: status, supplierOrderNo: prev?.supplierOrderNo || '', steps: { ...(prev?.steps || {}), ack: status !== 'ACCEPT', uploaded: !!o.invoiceNumber } });
       }
     }
   }
@@ -68,7 +68,7 @@ export default {
           { label: 'Tracking', fmt: (o) => (o.tracking ? `<span class="sub">${esc(o.courier)}</span> ${esc(o.tracking)}` : '–') },
           { label: '', align: 'r', fmt: (o) => `${o.status === 'new' && !o.supplierOrderNo ? `<button class="btn sm" data-dg="${o.id}">도매꾹 발주</button> ` : ''}<button class="btn sm ghost" data-open="${o.id}">Steps</button>` },
         ], rows, { hl: (o) => late.includes(o), emptyText: 'No orders here' })}
-        <div class="row mt"><button class="btn ghost" id="sync">${icon('refresh', 12)} Sync from Coupang</button><button class="btn" id="ack">${icon('check', 12, 3)} Confirm selected (상품준비중)</button><button class="btn ghost" id="addm">${icon('plus', 12)} Add manually</button></div>`)}
+        <div class="row mt"><button class="btn ghost" id="sync">${icon('refresh', 12)} Sync from Coupang</button><button class="btn ghost" id="trkall">${icon('truck', 12)} Get 도매꾹 tracking → Coupang</button><button class="btn" id="ack">${icon('check', 12, 3)} Confirm selected (상품준비중)</button><button class="btn ghost" id="addm">${icon('plus', 12)} Add manually</button></div>`)}
       ${card('Order checklist', 'The four dropshipping steps for every order (course guide)', `<div class="tl">
         ${[['1. Confirm the order', 'Set 상품준비중 in WING (or Confirm selected)', 'ack'], ['2. Order from the supplier', 'Same option and quantity, buyer safe number and address. A team member pays.', 'supplier'], ['3. Get the tracking number', 'From the supplier order page (usually next day)', 'tracking'], ['4. Upload tracking to Coupang', 'Before the ship-by date', 'uploaded']]
           .map(([t, s, k]) => { const done = all.filter((o) => o.steps?.[k]).length; return `<div class="tl-i"><div class="d" style="background:${done === all.length && all.length ? 'var(--green)' : 'var(--teal)'}">${icon('check', 11, 3)}</div><div><b>${t}</b><span>${s}<br>${done} of ${all.length} done</span></div></div>`; }).join('')}
@@ -77,6 +77,24 @@ export default {
 
     $$('[data-f]', root).forEach((b) => b.addEventListener('click', () => { filter = b.dataset.f; this.render(root); }));
     $('#sync').onclick = (e) => busy(e.currentTarget, async () => { const n = await syncOrders(); toast(`Synced ${n} order line(s)`, 'ok'); this.render(root); });
+    $('#trkall').onclick = (e) => busy(e.currentTarget, async () => {
+      const waiting = orders().filter((o) => o.supplierOrderNo && !o.steps?.uploaded && o.status !== 'cancelled');
+      if (!waiting.length) return toast('No orders waiting for tracking (place the 도매꾹 order first)', 'err');
+      const items = [], ids = [], none = [];
+      for (const o of waiting) {
+        try {
+          const j = await domeggook.order(o.supplierOrderNo);
+          const dl = ([].concat(j?.domeggook?.items || j?.items || [])[0] || {}).delivery || {};
+          const code = String(dl.code || '').replace(/\D/g, ''), cc = courierCode(dl.companyName);
+          if (!code || !cc) { none.push(o.orderId); continue; }
+          updateOrder(o.id, { tracking: code, courier: cc });
+          items.push({ shipmentBoxId: Number(o.shipmentBoxId), orderId: Number(o.orderId), vendorItemId: Number(o.vendorItemId), deliveryCompanyCode: cc, invoiceNumber: code, splitShipping: false, preSplitShipped: false, estimatedShippingDate: '' }); ids.push(o.id);
+        } catch (er) { none.push(o.orderId); }
+      }
+      if (items.length) propose({ kind: 'invoice_upload', title: `Upload ${items.length} tracking number(s) to Coupang`, detail: items.map((i) => `${i.orderId}: ${i.deliveryCompanyCode} ${i.invoiceNumber}`).join(', '), payload: { orderIds: ids, items } });
+      toast(`${items.length} tracking number(s) found${items.length ? ' and added to the approval queue' : ''}${none.length ? ` · not shipped yet: ${none.length}` : ''}`, items.length ? 'ok' : 'err');
+      this.render(root);
+    });
     $('#ack').onclick = () => {
       const ids = $$('[data-ck]:checked', root).map((c) => c.dataset.ck); if (!ids.length) return toast('Select new orders first', 'err');
       const os = all.filter((o) => ids.includes(o.id));

@@ -19,8 +19,9 @@ function sidebar() {
   const n = pending().length;
   const item = ([id, label, ic]) => `<a href="#/${id}" class="${current === id ? 'active' : ''}"><span class="ib">${icon(ic, 15)}</span>${label}${id === 'agent' && n ? `<span class="cnt">${n}</span>` : ''}</a>`;
   $('#sidebar').innerHTML = `<div class="brand"><span class="logo">${icon('bolt', 16)}</span>MISSION 100 AGENT</div><div class="sep"></div>
-  <nav class="nav">${SCREENS.map(item).join('')}<div class="nav-h">ACCOUNT PAGES</div>${ACCOUNT.map(item).join('')}</nav>
-  <div class="help"><div class="q">?</div><b>Ask the Agent</b><span>Plans, drafts, you approve</span><button onclick="location.hash='#/agent'">OPEN COPILOT</button></div>`;
+  <nav class="nav">${SCREENS.map(item).join('')}<div class="nav-h">ACCOUNT</div>${ACCOUNT.map(item).join('')}<a href="#" id="logout"><span class="ib">${icon('user', 15)}</span>Log out</a></nav>
+  <div class="help"><div class="q">?</div><b>Ask the Agent</b><span>Plans, drafts, you approve</span><button onclick="location.hash='#/agent'">Open Copilot</button></div>`;
+  $('#logout').onclick = (e) => { e.preventDefault(); db.set('settings', { ...db.get('settings', {}), teamToken: '' }); location.reload(); };
 }
 
 function topbar(label) {
@@ -85,6 +86,34 @@ if (!settings().teamToken) {
       if (j.teamToken) { db.set('settings', { ...db.get('settings', {}), teamToken: j.teamToken, ...(j.workerUrl ? { workerUrl: j.workerUrl } : {}) }); setTimeout(() => toast('Connected automatically from this PC', 'ok'), 300); }
     }
   } catch { /* not the team PC, or the PC Worker is off: enter the token in Settings */ }
+}
+
+// Team login: shared ID / password → the Worker hands back the team token (stored only in this browser).
+if (!settings().teamToken && !db.get('demo', false)) {
+  await new Promise((done) => {
+    const bg = document.createElement('div');
+    bg.className = 'login-bg';
+    bg.innerHTML = `<form class="login" autocomplete="on"><div class="brand"><span class="logo">${icon('bolt', 16)}</span>MISSION 100</div>
+      <div><h2>Sign in</h2><p>Team 2 shared account</p></div>
+      <label class="field"><span>ID</span><input class="in" id="lg_id" autocomplete="username" required></label>
+      <label class="field"><span>Password</span><input class="in" id="lg_pw" type="password" autocomplete="current-password" required></label>
+      <div class="err" id="lg_err" role="alert"></div><button class="btn" type="submit">Sign in</button></form>`;
+    document.body.append(bg);
+    bg.querySelector('#lg_id').focus();
+    bg.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = bg.querySelector('button'), err = bg.querySelector('#lg_err');
+      btn.disabled = true; err.textContent = '';
+      try {
+        const r = await fetch(settings().workerUrl.replace(/\/$/, '') + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: bg.querySelector('#lg_id').value.trim(), pw: bg.querySelector('#lg_pw').value }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.teamToken) throw new Error(j.error || 'Sign-in failed');
+        const cur = db.get('settings', {});
+        db.set('settings', { ...cur, teamToken: j.teamToken, ...(j.workerUrl ? { workerUrl: j.workerUrl } : {}), coupangUrl: cur.coupangUrl || 'http://127.0.0.1:8787' });
+        bg.remove(); done();
+      } catch (er) { err.textContent = er.message === 'Failed to fetch' ? 'Cannot reach the server. Check your connection.' : er.message; btn.disabled = false; }
+    });
+  });
 }
 
 onChange((k) => { if (k === 'approvals') { sidebar(); topbar($('#crumb').textContent); } });

@@ -43,10 +43,10 @@ export default {
     ], rows, { hl: (s) => s === best }), { actions: `<div class="row"><button class="btn ghost sm" id="addS">${icon('plus', 12)} Add</button><button class="btn sm" id="ai">${icon('bot', 12)} Ask the agent</button></div>`, cls: 'mb' })}
     <div class="grid g32 mt">
       ${card(`Path to ${R.goal} orders`, 'Cumulative orders: actual, current pace and the recommended strategy', areaChart([
-        { name: 'Actual', color: '#4FD1C5', values: actual },
+        { name: 'Actual', color: '#5b8cff', values: actual },
         { name: 'Current pace', color: '#A0AEC0', values: proj(k.pace7), area: false, dash: '6 4', width: 2 },
-        { name: best?.name || 'Recommended', color: '#2D3748', values: proj(best?.rate || 0), area: false, width: 2.5 },
-      ], days, { h: 280, xfmt: md, fmt: (v) => Math.round(v), hline: { v: R.goal, label: `goal ${R.goal}`, color: '#F56565' } }), { actions: legend([['#4FD1C5', 'Actual'], ['#A0AEC0', 'Current pace'], ['#2D3748', 'Recommended']]) })}
+        { name: best?.name || 'Recommended', color: '#c7cdd8', values: proj(best?.rate || 0), area: false, width: 2.5 },
+      ], days, { h: 280, xfmt: md, fmt: (v) => Math.round(v), hline: { v: R.goal, label: `goal ${R.goal}`, color: '#F56565' } }), { actions: legend([['#5b8cff', 'Actual'], ['#A0AEC0', 'Current pace'], ['#c7cdd8', 'Recommended']]) })}
       ${card('What we learned', 'Used by the agent in every plan', `<div class="stack">${learnings().map((l) => `<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ibox sm">${icon('check', 13, 3)}</span><div style="font-size:13px">${esc(l.text)}<div class="sub">${md(l.at)}</div></div></div>`).join('') || '<div class="empty">No lessons yet</div>'}</div>`)}
     </div>
     ${card('Experiment log', 'Hypothesis → Action → Before → After → Effect → Learning (W3.5). One main change per product per week.', table([

@@ -87,6 +87,21 @@ export const KINDS = {
       return `${p.shipmentBoxIds.length} order(s) set to 상품준비중`;
     },
   },
+  sale_toggle: {
+    label: 'Stop / resume sale', auto: null,
+    async run(p) {
+      for (const v of p.vendorItemIds) await (p.stop ? coupang.stopSale(v) : coupang.resumeSale(v));
+      if (p.productId) saveProduct({ id: p.productId, status: p.stop ? 'paused' : 'live' });
+      return `${p.vendorItemIds.length} option(s) ${p.stop ? 'stopped' : 'back on sale'} on Coupang`;
+    },
+  },
+  stock_change: {
+    label: 'Change Coupang stock', auto: null,
+    async run(p) {
+      for (const v of p.vendorItemIds) await coupang.changeStock(v, p.qty);
+      return `Stock set to ${p.qty} for ${p.vendorItemIds.length} option(s)`;
+    },
+  },
   supplier_order: {
     label: 'Order from supplier (paid)', auto: null,
     async run(p) {

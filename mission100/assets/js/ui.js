@@ -99,7 +99,7 @@ export function areaChart(series, labels, { h = 260, fmt = kfmt, marks = [], hli
   let lo = Math.min(0, ...all), hi = Math.max(1, ...all); if (hi === lo) hi = lo + 1; hi += (hi - lo) * 0.08;
   const n = labels.length, X = (i) => L + (n <= 1 ? 0 : (i / (n - 1)) * (W - L - R)), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
   let s = `<defs>${series.map((se, k) => `<linearGradient id="ag${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${se.color}" stop-opacity=".8"/><stop offset="1" stop-color="${se.color}" stop-opacity="0"/></linearGradient>`).join('')}</defs>`;
-  for (let t = 0; t <= 4; t++) { const v = lo + ((hi - lo) * t) / 4, y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#E2E8F0" stroke-dasharray="5"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#A0AEC0">${fmt(v)}</text>`; }
+  for (let t = 0; t <= 4; t++) { const v = lo + ((hi - lo) * t) / 4, y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#262b35" stroke-dasharray="5"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#A0AEC0">${fmt(v)}</text>`; }
   const step = Math.max(1, Math.ceil(n / 8));
   labels.forEach((l, i) => { if (i % step === 0 || i === n - 1) s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#A0AEC0">${xfmt(l)}</text>`; });
   if (hline) s += `<line x1="${L}" x2="${W - R}" y1="${Y(hline.v)}" y2="${Y(hline.v)}" stroke="${hline.color || '#F56565'}" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W - R}" y="${Y(hline.v) - 6}" text-anchor="end" font-size="11" fill="${hline.color || '#F56565'}">${hline.label || ''}</text>`;

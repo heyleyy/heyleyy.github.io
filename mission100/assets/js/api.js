@@ -101,11 +101,20 @@ export const coupang = {
   returnCenters: () => cp('GET', '/v2/providers/openapi/apis/api/v4/vendors/{vendorId}/returnShippingCenters', { query: { pageNum: 1, pageSize: 50 } }),
   // ----- write calls: only used from the approval queue -----
   /** Registers a new product; with requested:true Coupang starts its review (승인 요청) right away. */
+  /** Sales management (per option = vendorItemId). Only called from the approval queue. */
+  stopSale: (vid) => cp('PUT', `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${vid}/sales/stop`, { write: true }),
+  resumeSale: (vid) => cp('PUT', `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${vid}/sales/resume`, { write: true }),
+  changeStock: (vid, qty) => cp('PUT', `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${vid}/quantities/${qty}`, { write: true }),
   createProduct: (body) => cp('POST', '/v2/providers/seller_api/apis/api/v1/marketplace/seller-products', { body, write: true }),
   changePrice: (vendorItemId, price) => cp('PUT', `/v2/providers/seller_api/apis/api/v1/marketplace/vendor-items/${vendorItemId}/prices/${price}`, { write: true }),
   acknowledge: (shipmentBoxIds) => cp('PUT', '/v2/providers/openapi/apis/api/v4/vendors/{vendorId}/ordersheets/acknowledgement', { body: { vendorId: '{vendorId}', shipmentBoxIds }, write: true }),
   uploadInvoice: (items) => cp('POST', '/v2/providers/openapi/apis/api/v4/vendors/{vendorId}/orders/invoices', { body: { vendorId: '{vendorId}', orderSheetInvoiceApplyDtos: items }, write: true }),
 };
+
+/** Public product page on Coupang (needs the productId Coupang assigns after approval). */
+export const coupangLink = (p) => (p?.productId ? `https://www.coupang.com/vp/products/${p.productId}${p.vendorItemId ? `?vendorItemId=${p.vendorItemId}` : ''}` : '');
+/** Supplier page on 도매꾹 (dome) or 도매매 (supply). */
+export const supplierLink = (s) => (!s?.no ? '' : s.market === 'supply' ? `https://domemedb.domeggook.com/index/item/supplyView.php?sId=${s.no}` : `https://domeggook.com/${s.no}`);
 
 // ---------- 도매꾹 Private API (login + purchase orders, via the cloud Worker) ----------
 export const domeggook = {

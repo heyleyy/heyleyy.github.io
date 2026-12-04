@@ -60,7 +60,7 @@ export default {
         </div>
       </section>
       ${card('Revenue vs. ad spend', `<span class="${k.revenue7 >= k.revenuePrev ? 'up' : 'down'}">${dtxt(delta(k.revenue7, k.revenuePrev)) || '–'}</span> revenue this week · ad spend capped by the wallet`,
-        areaChart([{ name: 'Revenue', color: '#4FD1C5', values: last14.map((d) => d.revenue) }, { name: 'Ad spend', color: '#2D3748', values: last14.map((d) => d.spend) }], last14.map((d) => d.date), { h: 280, xfmt: md }), { actions: legend([['#4FD1C5', 'Revenue'], ['#2D3748', 'Ad spend']]) })}
+        areaChart([{ name: 'Revenue', color: '#5b8cff', values: last14.map((d) => d.revenue) }, { name: 'Ad spend', color: '#c7cdd8', values: last14.map((d) => d.spend) }], last14.map((d) => d.date), { h: 280, xfmt: md }), { actions: legend([['#5b8cff', 'Revenue'], ['#c7cdd8', 'Ad spend']]) })}
     </div>
     <div class="grid g3">
       ${card('Funnel bottleneck', 'Sales = Exposure × CTR × CVR × AOV (last 14 days)',

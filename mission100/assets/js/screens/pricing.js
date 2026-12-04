@@ -34,10 +34,10 @@ export default {
     </div>
     <div class="grid g21">
       ${card('Profit by price', 'Expected weekly profit after the weekly ad spend, for every price in ₩100 steps', areaChart(
-        [{ name: 'Weekly profit', color: '#4FD1C5', values: o.curve.map((c) => (c.ok ? c.profit : null)) }, { name: 'Below floor', color: '#F56565', values: o.curve.map((c) => (c.ok ? null : c.profit)), area: false, width: 2, dash: '5 4' }],
+        [{ name: 'Weekly profit', color: '#5b8cff', values: o.curve.map((c) => (c.ok ? c.profit : null)) }, { name: 'Below floor', color: '#F56565', values: o.curve.map((c) => (c.ok ? null : c.profit)), area: false, width: 2, dash: '5 4' }],
         o.curve.map((c) => c.price), { h: 300, fmt: (v) => '₩' + Math.round(v / 1000) + 'k', xfmt: (x) => (x / 1000).toFixed(1) + 'k', hline: { v: 0, label: 'break-even', color: '#A0AEC0' },
-          marks: [...(o.best ? [{ i: bi, v: o.best.profit, color: '#319795', label: 'best ' + won(o.best.price) }] : []), { i: ci, v: o.current.profit, color: '#2D3748', label: 'now ' + won(p.price), dy: 16 }] }),
-        { actions: legend([['#4FD1C5', 'Allowed'], ['#F56565', 'Below floor']]) })}
+          marks: [...(o.best ? [{ i: bi, v: o.best.profit, color: '#319795', label: 'best ' + won(o.best.price) }] : []), { i: ci, v: o.current.profit, color: '#c7cdd8', label: 'now ' + won(p.price), dy: 16 }] }),
+        { actions: legend([['#5b8cff', 'Allowed'], ['#F56565', 'Below floor']]) })}
       ${card('Model inputs', 'Defaults come from your last 7 days; adjust to test', `<div class="stack">
         ${field('Orders per week at current price', inp('q0', q0, 'type="number" step="0.5"'), `Observed: ${weeklyOrders(p.id)}`)}
         ${field('Ad cost per order ₩', inp('cpo', cpo, 'type="number"'), `From keyword data: ${won(adCostPerOrder(p.id))} · weekly ad budget = this × orders`)}
