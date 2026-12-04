@@ -15,7 +15,7 @@ async function call(path, { method = 'GET', body, query, base } = {}) {
       method, headers: { 'Content-Type': 'application/json', 'X-Team-Token': s.teamToken }, body: body ? JSON.stringify(body) : undefined,
     });
   } catch (e) {
-    if (base) throw new ApiError(`Cannot reach the Coupang PC Worker at ${url}. On the PC whose IP is registered in WING, run start-coupang.cmd and keep the window open.`);
+    if (base) throw new ApiError(`Cannot reach the Coupang PC Worker at ${url}. On the PC whose IP is registered in WING, run start-coupang.cmd and keep the window open.${location.protocol === 'https:' ? ' If it is running, the browser is blocking this site from reaching your PC: click the lock icon left of the address → Site settings → Local network access → Allow, then reload (or open http://127.0.0.1:5500 on this PC).' : ''}`);
     throw new ApiError(`Cannot reach the Worker (${e.message}). Check the URL and ALLOWED_ORIGINS.`);
   }
   const j = await r.json().catch(() => ({}));
