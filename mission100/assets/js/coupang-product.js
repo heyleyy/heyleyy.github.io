@@ -69,7 +69,7 @@ export function trimMeta(j) {
   const d = j.data || j;
   return {
     notices: (d.noticeCategories || []).map((n) => ({ name: n.noticeCategoryName, details: (n.noticeCategoryDetailNames || []).map((x) => ({ name: x.noticeCategoryDetailName, required: x.required === 'MANDATORY' })) })),
-    attrs: (d.attributes || []).map((a) => ({ name: a.attributeTypeName, required: a.required === 'MANDATORY', type: a.dataType, unit: a.basicUnit && a.basicUnit !== '없음' ? a.basicUnit : '', exposed: a.exposed === 'EXPOSED' })),
+    attrs: (d.attributes || []).map((a) => ({ name: a.attributeTypeName, required: a.required === 'MANDATORY', type: a.dataType, unit: a.basicUnit && a.basicUnit !== '없음' ? a.basicUnit : '', exposed: a.exposed === 'EXPOSED', values: a.inputType === 'SELECT' ? a.inputValues || [] : [] })),
     conditions: d.allowedOfferConditions || ['NEW'],
   };
 }
@@ -168,7 +168,7 @@ export function form(p, st) {
   const s = st.sup, used = st.items.filter((i) => i.use);
   return {
     categoryCode: st.categoryCode, name: (st.displayName || p.name).slice(0, 100), displayName: st.displayName || p.title || p.name, brand: st.brand, shipDays: st.shipDays,
-    tags: st.tags?.length ? st.tags : [...(p.keywords || []), ...s.keywords].slice(0, 10), images: registrationImages(st), noticeCategory: st.noticeCategory, notices: st.notices || {},
+    tags: st.tags?.length ? st.tags : [...(p.keywords || []), ...s.keywords].slice(0, 10), images: registrationImages(st), noticeCategory: st.noticeCategory, notices: Object.fromEntries(Object.entries(st.notices || {}).filter(([k]) => { const nc = st.meta?.notices?.find((n) => n.name === st.noticeCategory); return !nc || nc.details.some((d) => d.name === k); })),
     html: (st.detailImages || []).length ? ownDetailHtml(st.detailImages) : detailHtml(db.get('listing:' + p.id, {}).page, s, st.useImages), sku: `${s.market}-${s.no}`,
     items: used.map((it) => ({ itemName: it.itemName, price: it.price, stock: it.stock, image: st.itemImages?.[it.itemName] || '', attrs: { ...(st.attrs || {}), ...(it.units > 1 && st.attrs && '수량' in st.attrs ? { 수량: `${it.units}개` } : {}), ...(st.optAttr ? { [st.optAttr]: it.itemName } : {}) } })),
   };
@@ -203,6 +203,8 @@ export function validate(p, st) {
     c(!low.length, low.length ? `${low.length} option(s) under the minimum profit ${'₩' + R.minProfit.toLocaleString()}` : `All options keep at least ₩${R.minProfit.toLocaleString()} profit`, false),
     c(!missN.length, missN.length ? `Fill the notice line(s): ${missN.join(', ')}` : 'All required notice lines filled'),
     c(!missA.length, missA.length ? `Fill the attribute(s): ${missA.join(', ')}` : 'All required attributes filled'),
+    // SELECT attributes (e.g. 주얼리 소재) only accept Coupang's listed values ("유효하지 않은 구매 옵션 값").
+    ...(() => { const badSel = (m.attrs || []).filter((a) => a.values?.length && st.attrs?.[a.name] && !a.values.includes(String(st.attrs[a.name]))).map((a) => `${a.name} (choose: ${a.values.slice(0, 8).join(', ')}${a.values.length > 8 ? '…' : ''})`); return [c(!badSel.length, badSel.length ? `Attribute value not allowed by Coupang: ${badSel.join('; ')}` : 'Select-type attributes use allowed values')]; })(),
     // Coupang rejects option values like "상세페이지 참조" ("허용되지 않는 구매옵션 값"): use a real value such as 30x20cm or FREE.
     ...(() => { const ref = Object.entries(st.attrs || {}).filter(([, v]) => /상세|참조|참고/.test(String(v))).map(([k]) => k); return [c(!ref.length, ref.length ? `Attribute(s) ${ref.join(', ')} say “see detail page”: Coupang rejects that, enter a real value (e.g. 30x20cm, FREE)` : 'Attribute values are real values (no “see detail page”)')]; })(),
     c(!s.options.length || st.optAttr, 'Options are mapped to a category attribute', false),
