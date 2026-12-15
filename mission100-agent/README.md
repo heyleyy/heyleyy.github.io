@@ -8,8 +8,6 @@ mission100-agent/
 └─ worker/    → the API proxy (Cloudflare Worker). Holds every API key. Deploy from your PC.
 ```
 
-**Live demo:** https://heyleyy.github.io/mission100/ · **Walkthrough video (3 min):** [OneDrive](https://postechackr-my.sharepoint.com/:v:/r/personal/seungjoo612_postech_ac_kr/_layouts/15/stream.aspx?id=%2Fpersonal%2Fseungjoo612%5Fpostech%5Fac%5Fkr%2FDocuments%2FTeam2%5FMission100%5FWalkthrough%20%281%29%2Emp4&share=cQq9WTveqMLTRZTPEOCKco96EgUDxeJMvsZZ016CU9%5FDCIllfg) · **Operator guide:** [OPERATOR_GUIDE.md](OPERATOR_GUIDE.md)
-
 ## Quick start with Docker (reproducible setup)
 
 ```bash

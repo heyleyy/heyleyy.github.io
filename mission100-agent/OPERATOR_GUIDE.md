@@ -1,7 +1,7 @@
 # Operator Guide: Mission 100 Agent
 
 A step-by-step daily guide for the merchandiser or marketer who runs the store.
-Walkthrough video (3 min 21 s): [OneDrive](https://postechackr-my.sharepoint.com/:v:/r/personal/seungjoo612_postech_ac_kr/_layouts/15/stream.aspx?id=%2Fpersonal%2Fseungjoo612%5Fpostech%5Fac%5Fkr%2FDocuments%2FTeam2%5FMission100%5FWalkthrough%20%281%29%2Emp4&share=cQq9WTveqMLTRZTPEOCKco96EgUDxeJMvsZZ016CU9%5FDCIllfg) · Live demo: https://heyleyy.github.io/mission100/
+Live demo: https://heyleyy.github.io/mission100/
 
 ---
 
@@ -54,7 +54,7 @@ Opening `http://localhost:8080` on the same machine connects automatically: the 
 1. **Check the supplier.** Open the product in Coupang Register (it loads the supplier's options and stock) and confirm the ordered option is in stock. Do not continue if it is sold out. Instead, cancel the order on Coupang with the reason "품절" and set that option's stock to 0.
 2. **Approve the supplier order.** The order appears in the Approval Queue with its cost and profit. Approving it places the 도매꾹 order. This is a paid action, so the team must have enough 도매꾹 e-money.
 3. **Confirm on Coupang** (Confirm selected → 상품준비중).
-4. **Tracking:** press **Get 도매꾹 tracking → Coupang**. It uploads the tracking number once the supplier has shipped (in December this took 3–20 hours), so press it again later the same day if nothing is found yet.
+4. **Tracking:** press **Get 도매꾹 tracking → Coupang**. It uploads the tracking number once the supplier has shipped, so press it again later the same day if nothing is found yet.
 
 ![Execution log](docs/img/07_execution_log.png)
 
@@ -88,11 +88,11 @@ Press **Approve** or **Reject**. The result appears under **History**.
 
 1. Coupang Ads has no public API. Download the campaign report (Excel → save as CSV) and use **Ads & Coupons → Import report CSV**. Check the column mapping: impressions = 노출수, spend = 광고비, orders = 총 주문수(14일), revenue = 총 전환매출액(14일).
 2. The app gives a verdict for each keyword (keep / lower bid / pause / exclude) using:
-   - **Break-even ROAS** = selling price ÷ unit profit (about 270–330% for our items)
-   - **Max CPC** = unit profit × conversion rate (about ₩50 at our real 1.4% CVR)
+   - **Break-even ROAS** = selling price ÷ unit profit
+   - **Max CPC** = unit profit × conversion rate
    - **Stop-loss:** pause after 20 clicks with 0 orders
 3. **Adjust the guardrails** in Settings → Business rules: weekly ad cap (₩70,000), daily ad cap (₩10,000), pause clicks (20), minimum profit (₩2,500), minimum margin (25%), minimum stock (20).
-4. Keep campaigns on **search keywords**. Non-search placements gave 0.29% CTR and 89% ROAS in December.
+4. Prefer **search keywords**; check non-search placements against break-even ROAS before keeping them on.
 
 ---
 
