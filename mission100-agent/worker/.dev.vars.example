@@ -1,0 +1,41 @@
+# Copy this file to .dev.vars for local testing (`npx wrangler dev`).
+# .dev.vars is git-ignored. NEVER commit real keys.
+# For the deployed Worker, set the same names with `npx wrangler secret put NAME`.
+
+# Required: shared password between the website and this Worker (any long random string)
+TEAM_TOKEN=change-me-to-a-long-random-string
+
+# Claude through POSTECH GenAI (genai.postech.ac.kr). One or more keys, comma-separated.
+# When one key runs out of weekly credits, the next one is used automatically.
+POSTECH_API_KEYS=
+
+# Optional fallback: Anthropic directly (used only if POSTECH_API_KEYS is empty)
+ANTHROPIC_API_KEY=
+
+# Gemini image model (aistudio.google.com > Get API key)
+GEMINI_API_KEY=
+
+# Coupang WING > 판매자정보 > 추가판매정보 > OPEN API 키 발급
+COUPANG_ACCESS_KEY=
+COUPANG_SECRET_KEY=
+COUPANG_VENDOR_ID=
+
+# Naver Search Ad (searchad.naver.com > 도구 > API 사용 관리)
+NAVER_AD_API_KEY=
+NAVER_AD_SECRET=
+NAVER_AD_CUSTOMER_ID=
+
+# Naver Developers (developers.naver.com > Application): 검색 + 데이터랩
+NAVER_CLIENT_ID=
+NAVER_CLIENT_SECRET=
+
+# 도매꾹 / 도매매 OpenAPI (domeggook.com > 오픈API)
+DOMEGGOOK_API_KEY=
+
+# Instagram Graph API (Business/Creator account linked to a Facebook Page)
+IG_USER_ID=
+META_ACCESS_TOKEN=
+
+# Threads API
+THREADS_USER_ID=
+THREADS_ACCESS_TOKEN=

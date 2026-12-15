@@ -1,0 +1,25 @@
+# One-command start:  cp .env.example .env  (fill in your keys)  →  docker compose up --build
+# Web app:  http://localhost:8080      Backend (Worker): http://localhost:8787
+services:
+  worker:
+    build: { context: ., dockerfile: docker/Dockerfile.worker }
+    env_file: .env
+    environment:
+      PUBLIC_WORKER_URL: http://localhost:8787
+      ALLOWED_ORIGINS: http://localhost:8080
+    ports: ["8787:8787"]
+    restart: unless-stopped
+  site:
+    image: nginx:1.27-alpine
+    volumes: ["./site:/usr/share/nginx/html:ro"]
+    ports: ["8080:80"]
+    depends_on: [worker]
+    restart: unless-stopped
+  scheduler:
+    # Background jobs (order sync, tracking upload, inquiry watch) call the same Worker on a timer.
+    image: curlimages/curl:8.11.0
+    env_file: .env
+    depends_on: [worker]
+    entrypoint: ["/bin/sh", "/jobs/scheduler.sh"]
+    volumes: ["./docker/scheduler.sh:/jobs/scheduler.sh:ro"]
+    restart: unless-stopped

@@ -1,0 +1,23 @@
+name = "mission100-proxy"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Your github.io address (no trailing slash). Several can be separated by commas.
+ALLOWED_ORIGINS = "https://heyleyy.github.io"
+GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"
+META_GRAPH_VERSION = "v21.0"
+CLAUDE_MAX_TOKENS = "16000"
+# Switch to the next POSTECH key when this share of the weekly credit limit is used.
+POSTECH_SWITCH_AT = "0.95"
+# POSTECH_BASE_URL = "https://genai.postech.ac.kr/agent/openai_compatible/a1/v1/chat/completions"
+
+# Secrets are NOT written here. Set each one with:
+#   npx wrangler secret put TEAM_TOKEN
+# Full list in ../README.md  ("Where to put the API keys").
+
+# Product images uploaded from the app (served publicly at /img/<id> so Coupang can fetch them).
+[[kv_namespaces]]
+binding = "IMAGES"
+id = "8f120c210ec741479589d3aeef26675e"

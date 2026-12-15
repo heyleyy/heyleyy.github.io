@@ -1,0 +1,13 @@
+# Mission 100 agent backend: the Cloudflare Worker run locally with wrangler (same code as the deployed proxy).
+# In Docker it plays both roles: API proxy (LLM, 도매꾹, Naver, Meta) and Coupang "PC Worker".
+# Coupang WING only accepts whitelisted IPs, so run this on a machine whose public IP is registered in WING.
+FROM node:22-slim
+ENV WRANGLER_SEND_METRICS=false CI=true
+WORKDIR /app/worker
+COPY worker/package.json worker/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY worker/ ./
+COPY docker/worker-entrypoint.sh /usr/local/bin/worker-entrypoint.sh
+RUN chmod +x /usr/local/bin/worker-entrypoint.sh && rm -f .dev.vars
+EXPOSE 8787
+ENTRYPOINT ["worker-entrypoint.sh"]

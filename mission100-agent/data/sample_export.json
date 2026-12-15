@@ -1,0 +1,1188 @@
+{
+ "app": "mission100",
+ "exportedAt": "2026-12-16T00:00:00Z",
+ "data": {
+  "orders": [
+   {
+    "id": "ORD202611000",
+    "shipmentBoxId": "800000",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-03T09:10:00",
+    "shipBy": "2026-12-06",
+    "status": "delivered",
+    "tracking": "561230000",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611001",
+    "shipmentBoxId": "800001",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-04T09:10:00",
+    "shipBy": "2026-12-07",
+    "status": "delivered",
+    "tracking": "561230077",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611002",
+    "shipmentBoxId": "800002",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-05T09:10:00",
+    "shipBy": "2026-12-08",
+    "status": "delivered",
+    "tracking": "561230154",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611003",
+    "shipmentBoxId": "800003",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-05T12:11:00",
+    "shipBy": "2026-12-08",
+    "status": "delivered",
+    "tracking": "561230231",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611004",
+    "shipmentBoxId": "800004",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-06T09:10:00",
+    "shipBy": "2026-12-09",
+    "status": "delivered",
+    "tracking": "561230308",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611005",
+    "shipmentBoxId": "800005",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-07T09:10:00",
+    "shipBy": "2026-12-10",
+    "status": "delivered",
+    "tracking": "561230385",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611006",
+    "shipmentBoxId": "800006",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-07T12:11:00",
+    "shipBy": "2026-12-10",
+    "status": "delivered",
+    "tracking": "561230462",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611007",
+    "shipmentBoxId": "800007",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-08T09:10:00",
+    "shipBy": "2026-12-11",
+    "status": "delivered",
+    "tracking": "561230539",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611008",
+    "shipmentBoxId": "800008",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-08T12:11:00",
+    "shipBy": "2026-12-11",
+    "status": "delivered",
+    "tracking": "561230616",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611009",
+    "shipmentBoxId": "800009",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-09T09:10:00",
+    "shipBy": "2026-12-12",
+    "status": "delivered",
+    "tracking": "561230693",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611010",
+    "shipmentBoxId": "800010",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-09T12:11:00",
+    "shipBy": "2026-12-12",
+    "status": "delivered",
+    "tracking": "561230770",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611011",
+    "shipmentBoxId": "800011",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-09T15:12:00",
+    "shipBy": "2026-12-12",
+    "status": "delivered",
+    "tracking": "561230847",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611012",
+    "shipmentBoxId": "800012",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-10T09:10:00",
+    "shipBy": "2026-12-13",
+    "status": "delivered",
+    "tracking": "561230924",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611013",
+    "shipmentBoxId": "800013",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-10T12:11:00",
+    "shipBy": "2026-12-13",
+    "status": "delivered",
+    "tracking": "561231001",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611014",
+    "shipmentBoxId": "800014",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-11T09:10:00",
+    "shipBy": "2026-12-14",
+    "status": "delivered",
+    "tracking": "561231078",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611015",
+    "shipmentBoxId": "800015",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-11T12:11:00",
+    "shipBy": "2026-12-14",
+    "status": "delivered",
+    "tracking": "561231155",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611016",
+    "shipmentBoxId": "800016",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-11T15:12:00",
+    "shipBy": "2026-12-14",
+    "status": "delivered",
+    "tracking": "561231232",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611017",
+    "shipmentBoxId": "800017",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-12T09:10:00",
+    "shipBy": "2026-12-15",
+    "status": "shipped",
+    "tracking": "561231309",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611018",
+    "shipmentBoxId": "800018",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-12T12:11:00",
+    "shipBy": "2026-12-15",
+    "status": "shipped",
+    "tracking": "561231386",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611019",
+    "shipmentBoxId": "800019",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-12T15:12:00",
+    "shipBy": "2026-12-15",
+    "status": "shipped",
+    "tracking": "561231463",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611020",
+    "shipmentBoxId": "800020",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-12T18:13:00",
+    "shipBy": "2026-12-15",
+    "status": "shipped",
+    "tracking": "561231540",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611021",
+    "shipmentBoxId": "800021",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-13T09:10:00",
+    "shipBy": "2026-12-16",
+    "status": "shipped",
+    "tracking": "561231617",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611022",
+    "shipmentBoxId": "800022",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-13T12:11:00",
+    "shipBy": "2026-12-16",
+    "status": "shipped",
+    "tracking": "561231694",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611023",
+    "shipmentBoxId": "800023",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-13T15:12:00",
+    "shipBy": "2026-12-16",
+    "status": "shipped",
+    "tracking": "561231771",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": true,
+     "uploaded": true
+    }
+   },
+   {
+    "id": "ORD202611024",
+    "shipmentBoxId": "800024",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-14T09:10:00",
+    "shipBy": "2026-12-17",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611025",
+    "shipmentBoxId": "800025",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-14T12:11:00",
+    "shipBy": "2026-12-17",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611026",
+    "shipmentBoxId": "800026",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-14T15:12:00",
+    "shipBy": "2026-12-17",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611027",
+    "shipmentBoxId": "800027",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-14T18:13:00",
+    "shipBy": "2026-12-17",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611028",
+    "shipmentBoxId": "800028",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-15T09:10:00",
+    "shipBy": "2026-12-18",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611029",
+    "shipmentBoxId": "800029",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-15T12:11:00",
+    "shipBy": "2026-12-18",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611030",
+    "shipmentBoxId": "800030",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-15T15:12:00",
+    "shipBy": "2026-12-18",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611031",
+    "shipmentBoxId": "800031",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-15T18:13:00",
+    "shipBy": "2026-12-18",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611032",
+    "shipmentBoxId": "800032",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-15T09:14:00",
+    "shipBy": "2026-12-18",
+    "status": "supplier_ordered",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": true,
+     "supplier": true,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611033",
+    "shipmentBoxId": "800033",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-16T09:10:00",
+    "shipBy": "2026-12-19",
+    "status": "new",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": false,
+     "supplier": false,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611034",
+    "shipmentBoxId": "800034",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-16T12:11:00",
+    "shipBy": "2026-12-19",
+    "status": "new",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": false,
+     "supplier": false,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611035",
+    "shipmentBoxId": "800035",
+    "productId": "p_div",
+    "vendorItemId": "DEMO-21",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "qty": 1,
+    "price": 9900,
+    "orderedAt": "2026-12-16T15:12:00",
+    "shipBy": "2026-12-19",
+    "status": "new",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": false,
+     "supplier": false,
+     "tracking": false,
+     "uploaded": false
+    }
+   },
+   {
+    "id": "ORD202611036",
+    "shipmentBoxId": "800036",
+    "productId": "p_box",
+    "vendorItemId": "DEMO-11",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "qty": 1,
+    "price": 15900,
+    "orderedAt": "2026-12-16T18:13:00",
+    "shipBy": "2026-12-19",
+    "status": "new",
+    "tracking": "",
+    "courier": "CJGLS",
+    "steps": {
+     "ack": false,
+     "supplier": false,
+     "tracking": false,
+     "uploaded": false
+    }
+   }
+  ],
+  "lastDailyCheck": "2026-12-16",
+  "approvals": [
+   {
+    "id": "a_myzgtk9zrsd",
+    "status": "pending",
+    "createdAt": "2026-12-15T15:31:12.877Z",
+    "expectedProfit": 0,
+    "source": "rule",
+    "kind": "note",
+    "title": "4 order(s) must ship by tomorrow",
+    "detail": "ORD202611024, ORD202611025, ORD202611026, ORD202611027",
+    "payload": {
+     "orderIds": [
+      "ORD202611024",
+      "ORD202611025",
+      "ORD202611026",
+      "ORD202611027"
+     ]
+    }
+   },
+   {
+    "id": "a_l9frwqyzrsd",
+    "status": "pending",
+    "createdAt": "2026-12-15T15:31:12.877Z",
+    "expectedProfit": 1248,
+    "source": "rule",
+    "kind": "keyword_change",
+    "title": "Exclude keyword 리빙박스",
+    "detail": "Does not match the product (W5 negative keyword)",
+    "payload": {
+     "productId": "p_box",
+     "keyword": "리빙박스",
+     "verdict": "exclude"
+    }
+   },
+   {
+    "id": "a_oxslufvzrsb",
+    "status": "pending",
+    "createdAt": "2026-12-15T15:31:12.875Z",
+    "expectedProfit": 0,
+    "source": "rule",
+    "kind": "note",
+    "title": "Low stock: 서랍 칸막이 정리함 6P 세트 (3)",
+    "detail": "Find a second supplier or reduce ad budget.",
+    "payload": {
+     "productId": "p_div"
+    }
+   },
+   {
+    "id": "a_45iy5unzr5x",
+    "kind": "price_change",
+    "title": "Cut 침대밑 수납함 to ₩15,300 to win the Item Winner",
+    "detail": "Cheapest identical listing is ₩15,400. Price model: about +₩24,000 profit a week.",
+    "payload": {
+     "productId": "p_box",
+     "oldPrice": 15900,
+     "newPrice": 15300
+    },
+    "expectedProfit": 23968,
+    "status": "pending",
+    "source": "agent",
+    "createdAt": "2026-12-15T15:31:12.069Z"
+   },
+   {
+    "id": "a_496ritazr5x",
+    "kind": "keyword_change",
+    "title": "Exclude 화장품정리함 for the drawer divider",
+    "detail": "Does not match the product (W5 negative keyword).",
+    "payload": {
+     "productId": "p_div",
+     "keyword": "화장품정리함",
+     "verdict": "exclude"
+    },
+    "expectedProfit": 900,
+    "status": "pending",
+    "source": "agent",
+    "createdAt": "2026-12-15T15:31:12.069Z"
+   }
+  ],
+  "rules": {
+   "start": "2026-12-02"
+  },
+  "audit": [
+   {
+    "at": "2026-12-15T15:31:12.878Z",
+    "who": "Team 2",
+    "type": "daily-check",
+    "detail": "4 proposal(s)"
+   },
+   {
+    "at": "2026-12-15T15:31:12.878Z",
+    "who": "Team 2",
+    "type": "proposed",
+    "detail": "4 order(s) must ship by tomorrow",
+    "approvalId": "a_myzgtk9zrsd",
+    "source": "rule"
+   },
+   {
+    "at": "2026-12-15T15:31:12.877Z",
+    "who": "Team 2",
+    "type": "proposed",
+    "detail": "Exclude keyword 리빙박스",
+    "approvalId": "a_l9frwqyzrsd",
+    "source": "rule"
+   },
+   {
+    "at": "2026-12-15T15:31:12.876Z",
+    "who": "Team 2",
+    "type": "proposed",
+    "detail": "Low stock: 서랍 칸막이 정리함 6P 세트 (3)",
+    "approvalId": "a_oxslufvzrsb",
+    "source": "rule"
+   }
+  ],
+  "adKeywords": [
+   {
+    "keyword": "침대밑수납함",
+    "productId": "p_box",
+    "bid": 120,
+    "impressions": 6120,
+    "clicks": 151,
+    "spend": 15704,
+    "orders": 6,
+    "revenue": 95400,
+    "status": "active"
+   },
+   {
+    "keyword": "바퀴달린수납함",
+    "productId": "p_box",
+    "bid": 110,
+    "impressions": 2980,
+    "clicks": 64,
+    "spend": 6656,
+    "orders": 3,
+    "revenue": 47700,
+    "status": "active"
+   },
+   {
+    "keyword": "이불수납함",
+    "productId": "p_box",
+    "bid": 100,
+    "impressions": 2310,
+    "clicks": 41,
+    "spend": 4264,
+    "orders": 1,
+    "revenue": 15900,
+    "status": "active"
+   },
+   {
+    "keyword": "리빙박스",
+    "productId": "p_box",
+    "bid": 100,
+    "impressions": 9400,
+    "clicks": 24,
+    "spend": 2496,
+    "orders": 0,
+    "revenue": 0,
+    "status": "active"
+   },
+   {
+    "keyword": "화장품정리함",
+    "productId": "p_div",
+    "bid": 100,
+    "impressions": 1500,
+    "clicks": 9,
+    "spend": 936,
+    "orders": 0,
+    "revenue": 0,
+    "status": "active"
+   },
+   {
+    "keyword": "서랍칸막이",
+    "productId": "p_div",
+    "bid": 100,
+    "impressions": 1980,
+    "clicks": 38,
+    "spend": 3952,
+    "orders": 2,
+    "revenue": 19800,
+    "status": "active"
+   }
+  ],
+  "demo": true,
+  "posts": [
+   {
+    "id": "post_0bz7am3zr5x",
+    "channel": "instagram",
+    "caption": "침대 밑 공간, 그냥 두고 계신가요? 바퀴 달린 수납함 하나로 이불 정리 끝.",
+    "hashtags": "#침대밑수납 #자취방정리 #이불정리",
+    "status": "posted",
+    "scheduledFor": "2026-12-10",
+    "reach": 1240,
+    "clicks": 38,
+    "orders": 2
+   },
+   {
+    "id": "post_ubkznp1zr5x",
+    "channel": "threads",
+    "caption": "자취 3년차가 알려주는 침대 밑 수납 꿀팁 3가지",
+    "hashtags": "",
+    "status": "posted",
+    "scheduledFor": "2026-12-13",
+    "reach": 860,
+    "clicks": 21,
+    "orders": 1
+   },
+   {
+    "id": "post_nllyclzzr5x",
+    "channel": "instagram",
+    "caption": "서랍 속 양말 대란, 칸막이 6개로 정리했어요",
+    "hashtags": "#서랍정리 #정리템",
+    "status": "draft",
+    "scheduledFor": "2026-12-17",
+    "reach": 0,
+    "clicks": 0,
+    "orders": 0
+   }
+  ],
+  "adDaily": {
+   "2026-12-02": {
+    "impressions": 874,
+    "clicks": 9,
+    "spend": 3200,
+    "orders": 0,
+    "revenue": 0
+   },
+   "2026-12-03": {
+    "impressions": 2336,
+    "clicks": 25,
+    "spend": 8500,
+    "orders": 1,
+    "revenue": 15900
+   },
+   "2026-12-04": {
+    "impressions": 2252,
+    "clicks": 25,
+    "spend": 8500,
+    "orders": 1,
+    "revenue": 15900
+   },
+   "2026-12-05": {
+    "impressions": 2174,
+    "clicks": 25,
+    "spend": 8500,
+    "orders": 1,
+    "revenue": 15900
+   },
+   "2026-12-06": {
+    "impressions": 2101,
+    "clicks": 25,
+    "spend": 8500,
+    "orders": 1,
+    "revenue": 15900
+   },
+   "2026-12-07": {
+    "impressions": 2846,
+    "clicks": 35,
+    "spend": 3683,
+    "orders": 1,
+    "revenue": 15900
+   },
+   "2026-12-08": {
+    "impressions": 2756,
+    "clicks": 35,
+    "spend": 3683,
+    "orders": 1,
+    "revenue": 15900
+   },
+   "2026-12-09": {
+    "impressions": 5191,
+    "clicks": 68,
+    "spend": 7066,
+    "orders": 2,
+    "revenue": 31800
+   },
+   "2026-12-10": {
+    "impressions": 2593,
+    "clicks": 35,
+    "spend": 3683,
+    "orders": 1,
+    "revenue": 15900
+   },
+   "2026-12-11": {
+    "impressions": 4892,
+    "clicks": 68,
+    "spend": 7066,
+    "orders": 2,
+    "revenue": 31800
+   },
+   "2026-12-12": {
+    "impressions": 4755,
+    "clicks": 68,
+    "spend": 7066,
+    "orders": 2,
+    "revenue": 31800
+   },
+   "2026-12-13": {
+    "impressions": 4626,
+    "clicks": 68,
+    "spend": 7066,
+    "orders": 2,
+    "revenue": 31800
+   },
+   "2026-12-14": {
+    "impressions": 4503,
+    "clicks": 68,
+    "spend": 7066,
+    "orders": 2,
+    "revenue": 31800
+   },
+   "2026-12-15": {
+    "impressions": 6452,
+    "clicks": 100,
+    "spend": 10449,
+    "orders": 3,
+    "revenue": 47700
+   },
+   "2026-12-16": {
+    "impressions": 4277,
+    "clicks": 68,
+    "spend": 7066,
+    "orders": 2,
+    "revenue": 31800
+   }
+  },
+  "products": [
+   {
+    "id": "p_box",
+    "name": "침대밑 수납함 바퀴형 대용량 2P",
+    "title": "침대밑 수납함 바퀴형 대용량 2P 이불 옷 정리함",
+    "price": 15900,
+    "supply": 7400,
+    "shipping": 3000,
+    "feeRate": 0.108,
+    "stock": 340,
+    "itemWinner": false,
+    "cvr": 0.031,
+    "status": "live",
+    "keywords": [
+     "침대밑수납함",
+     "침대밑정리함",
+     "바퀴수납함",
+     "이불수납함"
+    ],
+    "supplier": {
+     "market": "dome",
+     "no": "48210",
+     "url": "https://domeggook.com/48210"
+    },
+    "sellerProductId": "DEMO-1",
+    "vendorItemId": "DEMO-11",
+    "competitorMin": 15400,
+    "lastRead": "2026-12-15T15:31:12.068Z",
+    "lastPriceChange": "2026-12-04"
+   },
+   {
+    "id": "p_div",
+    "name": "서랍 칸막이 정리함 6P 세트",
+    "title": "서랍 칸막이 정리함 6P 세트 속옷 양말 정리",
+    "price": 9900,
+    "supply": 3100,
+    "shipping": 2500,
+    "feeRate": 0.108,
+    "stock": 3,
+    "itemWinner": true,
+    "cvr": 0.028,
+    "status": "live",
+    "keywords": [
+     "서랍칸막이",
+     "양말정리함",
+     "속옷정리함"
+    ],
+    "supplier": {
+     "market": "supply",
+     "no": "48284",
+     "url": ""
+    },
+    "sellerProductId": "DEMO-2",
+    "vendorItemId": "DEMO-21",
+    "lastRead": "2026-12-15T15:31:12.068Z"
+   }
+  ],
+  "experiments": [
+   {
+    "id": "e_1qgsae3zr5x",
+    "productId": "p_box",
+    "hypothesis": "Long-tail keywords convert better than 리빙박스",
+    "action": "Paused 리빙박스, added 3 long-tail keywords",
+    "metric": "ROAS",
+    "before": "64%",
+    "after": "474%",
+    "start": "2026-12-04",
+    "end": "2026-12-11",
+    "effect": "+410 pts",
+    "learning": "Broad keywords waste budget; keep bids at or below the max bid",
+    "status": "done"
+   },
+   {
+    "id": "e_y0lipo2zr5x",
+    "productId": "p_box",
+    "hypothesis": "A lifestyle main image raises CTR",
+    "action": "Thumbnail B (bedroom scene)",
+    "metric": "CTR",
+    "before": "1.03%",
+    "after": "1.52%",
+    "start": "2026-12-07",
+    "end": "2026-12-14",
+    "effect": "+48%",
+    "learning": "Real-room photos beat white background for this category",
+    "status": "done"
+   },
+   {
+    "id": "e_utmq7d6zr5x",
+    "productId": "p_div",
+    "hypothesis": "Adding a second product doubles daily orders",
+    "action": "Listed 서랍 칸막이 정리함",
+    "metric": "orders / day",
+    "before": "1.4",
+    "after": "",
+    "start": "2026-12-10",
+    "status": "running"
+   }
+  ],
+  "learnings": [
+   {
+    "id": "l_leemaq9zr5x",
+    "text": "Broad keywords such as 리빙박스 spend budget without orders. Start every product with long-tail keywords only.",
+    "at": "2026-12-11"
+   },
+   {
+    "id": "l_m2yb2jvzr5x",
+    "text": "Lifestyle thumbnails raised CTR by about half compared with the white-background supplier photo.",
+    "at": "2026-12-14"
+   },
+   {
+    "id": "l_xk8epw4zr5x",
+    "text": "Keep every bid at or below max bid = unit profit × CVR (₩113 for the storage box).",
+    "at": "2026-12-11"
+   }
+  ]
+ }
+}
