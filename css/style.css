@@ -22,8 +22,25 @@
   --sidebar: 300px;
 }
 
+/* Dark theme: follows the OS setting unless the toggle picked one (data-theme on <html>). */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15131C;
+  --surface: #1D1A27;
+  --surface-2: #252133;
+  --text: #EEEBF5;
+  --text-2: #CBC6DA;
+  --muted: #A39DB8;
+  --line: #322D42;
+
+  --violet: #C0AAFF;  --violet-tint: rgba(192,170,255,.12);
+  --plum:   #E7A8F7;  --plum-tint:   rgba(231,168,247,.11);
+  --rose:   #FFA3CD;  --rose-tint:   rgba(255,163,205,.11);
+  --indigo: #ADB3FF;  --indigo-tint: rgba(173,179,255,.12);
+}
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #15131C;
     --surface: #1D1A27;
     --surface-2: #252133;
@@ -31,7 +48,7 @@
     --text-2: #CBC6DA;
     --muted: #A39DB8;
     --line: #322D42;
-
+  
     --violet: #C0AAFF;  --violet-tint: rgba(192,170,255,.12);
     --plum:   #E7A8F7;  --plum-tint:   rgba(231,168,247,.11);
     --rose:   #FFA3CD;  --rose-tint:   rgba(255,163,205,.11);
@@ -147,6 +164,30 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
   transition: color .15s, border-color .15s, transform .15s;
 }
 .social a:hover { color: var(--violet); border-color: var(--violet); transform: translateY(-2px); }
+
+/* Theme toggle */
+.theme-toggle {
+  position: fixed; top: 20px; right: 20px; z-index: 10;
+  width: 42px; height: 42px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(31,27,46,.08);
+  transition: color .15s, border-color .15s, transform .15s;
+}
+.theme-toggle:hover { color: var(--violet); border-color: var(--violet); transform: rotate(-12deg); }
+.theme-toggle:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
+.theme-toggle .sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .moon { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-toggle .sun { display: block; }
+  :root:not([data-theme="light"]) .theme-toggle .moon { display: none; }
+}
 
 /* ───────────────────────── Sections ───────────────────────── */
 .section { padding-bottom: 88px; }
@@ -321,6 +362,7 @@ svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1
   .section { padding-bottom: 64px; }
   .section-title { font-size: 1.6rem; }
   html { scroll-padding-top: 64px; }
+  .theme-toggle { position: absolute; top: 10px; right: 14px; width: 38px; height: 38px; font-size: 16px; }
 }
 @media (max-width: 560px) {
   .news li { grid-template-columns: 1fr; gap: 0; }
